@@ -200,13 +200,15 @@ def build(out=OUT,page=PAGE, icon=ICON, template=SITE_TEMPLATE, share_js=SHARE_J
 
 def preview_missing(template):
     """The note to print when the link preview image (site/preview.png) is absent or empty, else None. The build still runs
-    without it; the copy then has no assets/preview.png, so a shared link shows no picture until one is made."""
+    without it; the copy then has no assets/preview.png, but site/head.html's og:image and twitter:image tags still name
+    an image address until they are changed or deleted."""
     png = Path(template) / "preview.png"
     if png.is_file() and png.stat().st_size > 0:
         return None
-    return (f"no link preview image at {png}: the copy has no assets/preview.png, so a shared link shows no picture. Make one "
-            "with tools/federal_map/make_site_preview.py (needs the camoufox package and the map served locally, see its "
-            "docstring), or point og:image and twitter:image in site/head.html at a picture you host")
+    return (f"no link preview image at {png}: the copy has no assets/preview.png, but site/head.html's og:image and "
+            "twitter:image tags still name an image. Make one with tools/federal_map/make_site_preview.py (needs the "
+            "camoufox package and the map served locally, see its docstring), or delete the og:image* and twitter:image "
+            "lines in site/head.html (or point them at a picture you host)")
 
 
 def icon_missing(icon):
