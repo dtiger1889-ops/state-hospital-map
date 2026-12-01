@@ -86,9 +86,8 @@ def zone_jumps(zones_fc, min_jump=JUMP_MIN):
     """Every pair of touching drawn zone parts (kind nearest, a real border) whose steps differ by more than min_jump
     minutes: [(smaller hi, larger hi, inside point of the smaller part, inside point of the larger part)], points
     rounded to 0.01, one entry per touching pair (a list, so a second border between the same two kinds of zone
-    still counts; rerun audit 2026-11-29 finding 4). This covers the areas actually drawn, inside tracts too (Sol
-    audit 2026-11-29 finding 2), and the beyond-the-hour area (hi null), compared and reported at beyond_hi() (63;
-    rerun audit 2026-11-29 finding 2). A real jump is a river, marsh or ridge a road reaches from one
+    still counts). This covers the areas actually drawn, inside tracts too, and the beyond-the-hour area (hi null),
+    compared and reported at beyond_hi() (63). A real jump is a river, marsh or ridge a road reaches from one
     side only."""
     parts, his = [], []
     for f in zones_fc["features"]:
@@ -180,7 +179,7 @@ def neighbor_problems(areas_fc, centers, doors, near_km=NEAR_KM, slack_min=SLACK
     routes (door_routes()): where the door routes over every road show the nearer tract's drive to that door is
     itself longer than the farther tract's (a river or swamp the roads go round), the drawing may be inverted by that
     route gap plus one drawn step (each tract shows its step's middle, up to half a step off: DETOUR_ROUNDING), never
-    by the full slack on top (open-findings audit 2026-11-29 finding 1): a pair fails when near minutes > far minutes +
+    by the full slack on top: a pair fails when near minutes > far minutes +
     max(slack_min, route gap + DETOUR_ROUNDING). Without a route for both tracts, or with no route gap, the plain
     rule holds."""
     props, geoms, tree = _index(areas_fc)

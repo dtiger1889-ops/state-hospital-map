@@ -4,9 +4,9 @@ saved in raw/routing-policy-2026-11-29/: one connection, a user agent naming the
     PY tools/federal_map/feeds/pull_roads.py
 
 Two queries, each asked once; a saved answer is never asked again:
-  roads    every way of the kept classes (drive_model.json keep_classes) in BBOX (South Carolina plus a margin for the
+  roads    every way of the kept classes (drive_model.json keep_classes) in BBOX (the state plus a margin for the
            emergency rooms across the state line), with its nodes, in 9 tiles: bulk, saved to BULK (outside the repo)
-  sample   for every road class in South Carolina: how many ways, and the class and maxspeed of every way that has a
+  sample   for every road class in the state: how many ways, and the class and maxspeed of every way that has a
            maxspeed tag (a sample to confirm the model's assumed speeds), saved in the repo raw folder
 The manifest (query, address, bytes, sha256, date) is saved in RAW_DIR/manifest.json.
 """
@@ -22,7 +22,7 @@ from pathlib import Path
 _TOOLS = str(Path(__file__).resolve().parents[2])
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
-from sc_data import paths  # noqa: E402
+from sc_data import paths, state  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 MODEL = json.loads((HERE / "drive_model.json").read_text(encoding="utf-8"))
@@ -30,7 +30,7 @@ RAW_DIR = paths.RAW_ROOT / "osm-roads-2026-11-29"
 BULK = paths.BULK / "osm_roads_2026-11-29"
 URL = "https://overpass-api.de/api/interpreter"
 UA = "sc-atlas-build/1.0"
-BBOX = (31.75, -83.65, 35.45, -78.35)  # south, west, north, east
+BBOX = state.ROAD_BBOX  # south, west, north, east (config/state.json: the state plus a margin)
 SAMPLE_CLASSES = ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
                   "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"]
 
@@ -57,10 +57,10 @@ def road_files():
 
 
 def sample_query():
-    parts = ['[out:json][timeout:900];area["ISO3166-2"="US-SC"]->.sc;']
+    parts = [f'[out:json][timeout:900];area["ISO3166-2"="{state.OVERPASS_AREA}"]->.st;']
     for c in SAMPLE_CLASSES:
-        parts.append(f'way["highway"="{c}"](area.sc);out count;'
-                     f'way["highway"="{c}"]["maxspeed"](area.sc);'
+        parts.append(f'way["highway"="{c}"](area.st);out count;'
+                     f'way["highway"="{c}"]["maxspeed"](area.st);'
                      'convert w ::id=id(),highway=t["highway"],maxspeed=t["maxspeed"];out;')
     return "".join(parts)
 

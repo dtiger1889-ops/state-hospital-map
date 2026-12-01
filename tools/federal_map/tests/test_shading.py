@@ -63,16 +63,15 @@ def test_negative_detour_the_roads_do_not_show_is_caught(page, drawn, routes):
 
 def test_negative_detour_smaller_than_the_drawn_gap_is_caught(page, drawn, routes):
     """The Georgetown pair with its route gap cut to 6.5 minutes (a real but smaller detour than the drawn 12): the
-    allowance is the route gap plus one step, not the slack on top, so the pair is named (open-findings audit
-    2026-11-29 finding 1)."""
+    allowance is the route gap plus one step, not the slack on top, so the pair is named."""
     _, centers, doors = page
     near, far, door = "45043920202", "45043920204", "hospital:420020"
     small = dict(routes, **{near: dict(routes[near], **{door: routes[far][door] + 6.5})})
     assert any(p[:3] == (near, far, door) for p in shc.neighbor_problems(drawn, centers, doors, routes=small))
 
 
-# Touching drawn zones more than 9 minutes apart, in this build (Sol audit 2026-11-29 finding 2), the beyond-the-hour
-# area included at 63 (rerun audit 2026-11-29 finding 2). Each is a place no main road crosses, read from where the
+# Touching drawn zones more than 9 minutes apart, in this build, the beyond-the-hour
+# area included at 63. Each is a place no main road crosses, read from where the
 # shared border lies (model reading -- 2026-11-29, from the coordinates, not walked on a map):
 #   beyond the hour (63), each a coastal marsh, sound or lake no road crosses: Calibogue Sound and Daufuskie Island
 #     (-80.89 to -80.93, 32.10 to 32.15), the Port Royal Sound mouth (-80.74, 32.06), Port Royal Sound and the
@@ -81,9 +80,8 @@ def test_negative_detour_smaller_than_the_drawn_gap_is_caught(page, drawn, route
 #     delta and North Island (-79.14 to -79.66, 32.84 to 33.30), Lake Marion (-80.21 to -80.24, 33.45)
 #   between drawn steps: the ACE Basin marsh between the Combahee and the Ashepoo (45/57, border at -80.64, 32.56)
 # With the 6 km connector cap, 26 more jumps showed, among them a 33/45 pocket in Fairfield County with no water: the
-# cap's cliff (a place 7 km from a quick road point took a slow nearer one), gone at 8 km (open-findings audit
-# 2026-11-29 finding 2). Checked against the main roads (rerun audit finding 1, a one-off check on 2026-11-29, not
-# run by this test): no kept road point lies within 150 m of any of the 22 shared borders, and 17 of the 22 far parts
+# cap's cliff (a place 7 km from a quick road point took a slow nearer one), gone at 8 km. Checked against the main
+# roads (a one-off check on 2026-11-29, not run by this test): no kept road point lies within 150 m of any of the 22 shared borders, and 17 of the 22 far parts
 # hold no kept road point at all (the other five: the ACE Basin part, 258 points, and Lake Marion's, 22, by the drawing
 # rule not reached within the hour). Any new jump fails the test until it is read and added with its reason.
 KNOWN_JUMPS = [
@@ -144,7 +142,7 @@ def with_island(zones_fc, inside_hi, island_hi, centre=None):
 
 def test_negative_a_second_border_of_a_known_kind_is_caught(page):
     """A new 57-minute island inside the 45-minute zone that already has one known 57-minute border: the list grows,
-    so the test above fails (rerun audit 2026-11-29 finding 4)."""
+    so the test above fails."""
     before = len([j for j in KNOWN_JUMPS if j[:2] == (45, 57)])
     got = shc.zone_jumps(with_island(page[0], 45, 57))
     assert before >= 1 and len([j for j in got if j[:2] == (45, 57)]) == before + 1 and got != KNOWN_JUMPS
@@ -152,7 +150,7 @@ def test_negative_a_second_border_of_a_known_kind_is_caught(page):
 
 def test_negative_a_beyond_the_hour_island_beside_a_door_is_caught(page):
     """A beyond-the-hour island cut out of the 3-minute zone beside Clinton's door, away from the door and every
-    tract center: the zone check names it (rerun audit 2026-11-29 finding 2)."""
+    tract center: the zone check names it."""
     lon, lat = page[2]["hospital:420038"]
     got = shc.zone_jumps(with_island(page[0], 3, None, centre=(lon + 0.004, lat)))
     assert any(j[:2] == (3, shc.beyond_hi()) for j in got) and got != KNOWN_JUMPS
@@ -201,7 +199,7 @@ def band(m):
 def key_rows():
     """The panel rows, with the router's nearest and second (osrm_n1, osrm_m1, osrm_n2, osrm_m2) ranked over every door
     the review routed: the map's old emergency rooms AND the 10 campuses it found missing (its `all_n1`), now that the
-    map draws those campuses (map rebuild queue item 3). The review ranked osrm_* over the old map's hospitals only."""
+    map draws those campuses. The review ranked osrm_* over the old map's hospitals only."""
     rows = []
     for r in json.loads(KEYFILE.read_text(encoding="utf-8")):
         if not r["id"].startswith("tract:"):
@@ -334,8 +332,7 @@ def test_truth_nearest_name_panel(built):
 
 def test_truth_second_nearest_panel(built):
     """The second-nearest emergency room (the closure card's fallback): the router's second in every panel tract,
-    inside the 2-minute tie margin, and its minutes within 5 of the router's for 90%, none over 10 (drive-time fix
-    audit finding 3)."""
+    inside the 2-minute tie margin, and its minutes within 5 of the router's for 90%, none over 10."""
     assert second_passes(scores(built)), scores(built)
 
 
@@ -359,8 +356,7 @@ def test_negative_wrong_second_is_caught(built):
 
 def test_negative_wrong_second_name_with_right_minutes_is_caught(built):
     """Only the name is wrong (a hospital that does not exist, or the nearest named again), the minutes kept: the
-    second test still fails, so a join that sends the closure card to the wrong hospital cannot stay green
-    (drive-time fix rerun audit finding 1)."""
+    second test still fails, so a join that sends the closure card to the wrong hospital cannot stay green."""
     for bad in ("hospital:NOT_REAL", None):
         broken = {g: dict(t, n2=(bad or t["n1"])) for g, t in built.items()}
         assert not second_passes(scores(broken)), bad

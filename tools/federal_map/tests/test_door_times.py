@@ -1,5 +1,5 @@
 """The drive-to-the-door pull (feeds/pull_door_times.py): saved answers are bound to the request they answered, and
-the candidate list is long enough for the truth review's router answers (drive-time fix audit findings 2 and 4)."""
+the candidate list is long enough for the router answers of an outside truth review."""
 import hashlib
 import json
 import sys
@@ -31,8 +31,8 @@ def test_saved_answer_is_read_with_its_own_origins(tmp_path):
 
 
 def test_changed_origin_list_is_not_relabelled(tmp_path):
-    """The audit's scenario: one origin swapped, same batch length. The old code parsed batch 0 against today's
-    origins and gave 45001000300 the time of 45001000200; now the saved file keeps its own origins, the missing pair
+    """One origin swapped, same batch length. Parsing batch 0 against today's origins would give 45001000300 the time
+    of 45001000200; instead the saved file keeps its own origins, the missing pair
     gets a new batch number, and nothing is re-asked over the saved file."""
     m = saved_dir(tmp_path)
     saved = pdt.saved_answers(m, tmp_path, {"420004": DOOR}, AT)
@@ -80,7 +80,7 @@ def test_real_saved_answers_all_check_out():
     assert len(pdt.saved_answers(m, pdt.RAW_DIR, doors, at)) == len(m)
 
 
-# ---- finding 2: the candidates hold the truth review's router answers ----
+# ---- the candidates hold the outside truth review's router answers ----
 KEYFILE = pdt.paths.RAW_ROOT / "map-truth-review-2026-11-29" / "derived_compare.json"
 
 

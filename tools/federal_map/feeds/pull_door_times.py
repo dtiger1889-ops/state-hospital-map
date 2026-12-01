@@ -4,7 +4,7 @@ tract the hospital stands in (a tract's center can be kilometres from the buildi
     PY tools/federal_map/feeds/pull_door_times.py
 
 OpenTimes measures tract center to tract center, so a hospital's drive time is really the drive to the middle of
-its tract, which can be 5 km from the building. For each South Carolina tract this asks the public OSRM server
+its tract, which can be 5 km from the building. For each tract in the state this asks the public OSRM server
 (routing.openstreetmap.de, the router check's server) for the drive from the tract center to the doors of its
 CANDIDATES nearest emergency rooms by OpenTimes. One table request per hospital per SOURCES_PER_CALL tracts,
 1.1 seconds apart (its usage policy: at most one request a second). Every answer is saved first, once, under
@@ -12,8 +12,9 @@ RAW_DIR/<ccn>_<n>.json, and never asked again. Writes RAW_DIR/door_times.csv: or
 
 A saved answer is read against the origins its manifest entry recorded, after its hash, door and request URL are
 checked; only tract-hospital pairs no saved answer covers are asked, in new files numbered after the saved ones
-(drive-time fix audit finding 4). CANDIDATES is 8, not 4: the truth review's router found a second-nearest
-emergency room as far down as sixth by OpenTimes (finding 2; tests/test_door_times.py holds the panel to it).
+(the saved file is checked against what it was asked, not trusted by name). CANDIDATES is 8, not 4: checked against
+the router, a second-nearest emergency room sat as far down as sixth by OpenTimes (tests/test_door_times.py holds the
+panel to it).
 """
 import csv
 import hashlib
@@ -30,7 +31,7 @@ _TOOLS = str(Path(__file__).resolve().parents[2])
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
 from sc_data import hospitals as loader  # noqa: E402
-from sc_data import paths  # noqa: E402
+from sc_data import paths, state  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import access  # noqa: E402
@@ -127,8 +128,8 @@ def parse(body, origins):
 
 
 def main():
-    centers = access.read_centers(RAW / "CenPop2020_Mean_TR45.txt")
-    cut = access.read_cut(RAW / "opentimes_cut_sc_tract_to_er_tract.csv")
+    centers = access.read_centers(RAW / state.CENPOP_NAME)
+    cut = access.read_cut(RAW / state.CUT_NAME)
     border = access.read_border_matched(RAW / "border_er_geocoded.csv")
     cands = candidates(centers, cut, access.tract_ers(er_campuses.load()[0], border))
     doors = {k.split(":", 1)[1]: v for k, v in check_times.hospital_points().items()}
@@ -192,8 +193,8 @@ def main():
 
 if __name__ == "__main__":
     if "--count" in sys.argv:
-        c = access.read_centers(RAW / "CenPop2020_Mean_TR45.txt")
-        cd = candidates(c, access.read_cut(RAW / "opentimes_cut_sc_tract_to_er_tract.csv"),
+        c = access.read_centers(RAW / state.CENPOP_NAME)
+        cd = candidates(c, access.read_cut(RAW / state.CUT_NAME),
                         access.tract_ers(er_campuses.load()[0], access.read_border_matched(RAW / "border_er_geocoded.csv")))
         mf = json.loads((RAW_DIR / "manifest.json").read_text(encoding="utf-8")) if (RAW_DIR / "manifest.json").exists() else {}
         cov = {(o, k.rsplit("_", 1)[0]) for k, v in mf.items() for o in v["origins"]}

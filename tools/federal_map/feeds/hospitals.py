@@ -17,9 +17,9 @@ if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
 
 from sc_data import hospitals as loader  # noqa: E402
-from sc_data import paths  # noqa: E402
+from sc_data import paths, state  # noqa: E402
 
-FM = Path(__file__).resolve().parents[1]
+FM =Path(__file__).resolve().parents[1]
 OVERRIDES = FM / "config" / "er_overrides.json"
 PAGE_DATA = FM / "page" / "data"
 # Medicare's facility-name field stops at 50 characters; config/display_names.json names the cut ones in full.
@@ -29,14 +29,14 @@ GENERAL = ("Short-term acute care", "Critical access")
 MAX_KM_OUTSIDE = 5.0
 SOURCE_NAME = "CMS Hospital Provider Cost Report"
 SOURCE_URL = "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
-STATE_NAME = {"NC": "North Carolina", "GA": "Georgia"}
+STATE_NAME = state.NEIGHBOR_NAMES  # {postal code: name} of the neighbor states (config/state.json)
 
 
 class StopError(ValueError):
     pass
 
 
-# ---------------------------------------------------------------- step 2
+# ---------------------------------------------------------------- which hospitals have an emergency room
 
 def er_set(rows, overrides):
     """Return (set of CCNs with a public emergency room, report dict).
@@ -71,10 +71,11 @@ def load_overrides(path=None):
     return json.loads(Path(path or OVERRIDES).read_text(encoding="utf-8"))
 
 
-# ---------------------------------------------------------------- step 6
+# ---------------------------------------------------------------- the money value of each hospital
 
 def money_of(r):
-    """money value for a loader row, in the spec's order; any other combination stops."""
+    """money value for a loader row: no report, then the loss flag, then the net-income test; any other combination
+    stops."""
     if not r.get("has_cost_report"):
         return "no_report"
     flag = r.get("negative_net_income_both_years")
@@ -265,7 +266,7 @@ def read_border_info():
     import access
     pretty = _pretty()
     cms = {}
-    for st in ("NC", "GA"):
+    for st in state.NEIGHBORS:
         data = json.loads((RAW / f"cms_hospital_general_information_{st}.json").read_text(encoding="utf-8"))
         for r in data["results"]:
             cms[r["facility_id"]] = r
@@ -299,10 +300,10 @@ RESEARCH_USED_FOR = {
 def read_sources():
     """Rows for sources.json, from the access pulls and rows 1, 2, 5, 7, 8 of the hospital research."""
     rows = [
-        {"title": "2020 Census tract centers of population, South Carolina", "publisher": "U.S. Census Bureau",
-         "url": "https://www2.census.gov/geo/docs/reference/cenpop2020/tract/CenPop2020_Mean_TR45.txt",
+        {"title": f"2020 Census tract centers of population, {state.NAME}", "publisher": "U.S. Census Bureau",
+         "url": state.CENPOP_URL,
          "data_date": "2020 census", "used_for": "where people live (people counted at each neighborhood's center)"},
-        {"title": "Hospital General Information, North Carolina and Georgia", "publisher": "CMS Care Compare",
+        {"title": "Hospital General Information, " + " and ".join(state.NEIGHBOR_NAMES.values()), "publisher": "CMS Care Compare",
          "url": "https://data.cms.gov/provider-data/dataset/xubh-q36u", "data_date": "pulled 2026-11-28",
          "used_for": "emergency rooms just across the state line"},
         {"title": "Census Geocoder, batch addresses", "publisher": "U.S. Census Bureau",
@@ -312,11 +313,11 @@ def read_sources():
          "url": "https://opentimes.org/about/", "data_date": "2024 road network (OpenStreetMap), calculated with OSRM",
          "used_for": "picking the 8 nearest emergency rooms to each neighborhood; the minutes shown come from the "
                      "door-to-door routes below"},
-        {"title": "TIGERweb census tracts, South Carolina", "publisher": "U.S. Census Bureau",
+        {"title": f"TIGERweb census tracts, {state.NAME}", "publisher": "U.S. Census Bureau",
          "url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/0",
          "data_date": "2020 census tracts, pulled 2026-11-29",
          "used_for": "the neighborhood shapes of the what-if view, and the state's outline for the shading"},
-        {"title": "Main roads of South Carolina and its neighbors (OpenStreetMap highways, motorway to tertiary)",
+        {"title": f"Main roads of {state.NAME} and its neighbors (OpenStreetMap highways, motorway to tertiary)",
          "publisher": "OpenStreetMap contributors, through the Overpass API", "url": "https://overpass-api.de/api/interpreter",
          "data_date": "pulled 2026-11-29",
          "used_for": "the shading: shortest paths along the main roads from every emergency room at OSRM's car speeds, the "

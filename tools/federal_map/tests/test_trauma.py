@@ -45,7 +45,7 @@ def answer_key():
 
 # Which licensed campus each listed name means, checked by hand against the state layer's names and towns
 # (scdph_licensed_hospitals_arcgis.json LF_NAME, LF_STREET_CITY), kept here apart from config/trauma_crosswalk.json so
-# a wrong crosswalk row fails (Sol audit 2026-11-29 finding 1). Campuses of the same system in the same town are the
+# a wrong crosswalk row fails. Campuses of the same system in the same town are the
 # traps: Spartanburg Medical Center is HTL-0125, not its Mary Black campus HTL-0946.
 CAMPUS_KEY = {
     "Grand Strand Medical Center": ("HTL-0770", "MYRTLE BEACH"),
@@ -119,7 +119,7 @@ def test_no_other_hospital_shows_a_level(built):
 
 
 def test_negative_a_crosswalk_pointing_at_mary_black_is_caught(built):
-    """The audit's mutation: Spartanburg Medical Center mapped to its Mary Black campus passes the name-word guard,
+    """A mutation: Spartanburg Medical Center mapped to its Mary Black campus passes the name-word guard,
     so only the campus key catches it."""
     campuses, _, _ = built
     cross = dict(T.read_crosswalk(), **{"Spartanburg Medical Center": "HTL-0946"})

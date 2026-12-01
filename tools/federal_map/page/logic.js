@@ -1,7 +1,12 @@
 // The hospital map's rules as plain functions: no page, no network.
 (function () {
   const HM = {};
-  const STATES = { NC: 'North Carolina', GA: 'Georgia' };
+  // The state this map is built for: the page's copy of tools/federal_map/config/state.json (a test keeps the two
+  // equal). Replace the values here and there to build another state; the feeds read the file, the page reads this.
+  const STATE = { name: 'South Carolina', postal: 'SC', fips: '45', zip_prefixes: ['29'],
+    neighbors: { NC: 'North Carolina', GA: 'Georgia' } };
+  HM.STATE = STATE;
+  const STATES = STATE.neighbors;
   const BANDS = ['under 10 minutes', '10 to 20 minutes', '20 to 30 minutes', '30 to 45 minutes', 'over 45 minutes'];
   const NOTRAFFIC = 'by car, without traffic';
   HM.NOTRAFFIC = NOTRAFFIC;
@@ -54,14 +59,14 @@
     const cdKey = Object.keys(g).find((k) => /Congressional Districts$/.test(k));
     const cd = cdKey ? first(cdKey) : null;
     out.cd = cd && cd.GEOID ? Number(String(cd.GEOID).slice(-2)) : null;
-    if (out.state !== '45') out.reason = 'outside_sc';
+    if (out.state !== STATE.fips) out.reason = 'outside_sc';
     else if (!out.tract) out.reason = 'no_tract';
     out.ok = !out.reason;
     return out;
   };
 
   // ---- casual address input: what people actually type into the search box ----
-  // No state means South Carolina; a town the Census does not use for that street is dropped and retried;
+  // No state means the map's state (STATE above); a town the Census does not use for that street is dropped and retried;
   // a town or ZIP code alone is placed from the Census Gazetteer list (data/places.json), with no request.
   const ABBR = 'al ak az ar ca co ct de dc fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd ' +
     'oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy pr';
@@ -191,19 +196,22 @@
 
   // The geocoder requests to try, in order, for an address-like entry.
   HM.planQuery = (p, places) => {
-    if (p.state && p.state !== 'SC') return [p.clean];
+    if (p.state && p.state !== STATE.postal) return [p.clean];
     const zip = p.zip ? ' ' + p.zip : '';
     const plan = [];
     const known = p.city && HM.isScPlace(p.city, places);
-    plan.push(p.street + (p.city ? ', ' + p.city : '') + ', SC' + zip);
+    plan.push(p.street + (p.city ? ', ' + p.city : '') + ', ' + STATE.postal + zip);
     if (p.city && !known && !p.state) plan.push(p.clean); // a town in another state, typed without its state
-    if (p.city) plan.push(p.street + ', SC' + zip);
-    if (p.zip) plan.push(p.street + ', SC');
+    if (p.city) plan.push(p.street + ', ' + STATE.postal + zip);
+    if (p.zip) plan.push(p.street + ', ' + STATE.postal);
     return plan.filter((q, i) => plan.indexOf(q) === i);
   };
 
+  const TITLE_CAPS = [STATE.postal].concat(Object.keys(STATES), ['US', 'NE', 'NW', 'SE', 'SW'])
+    .map((s) => s.charAt(0) + s.slice(1).toLowerCase());
+  const TITLE_CAPS_RX = new RegExp('\\b(' + TITLE_CAPS.join('|') + ')\\b', 'g');
   const title = (s) => String(s).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase())
-    .replace(/\b(Sc|Nc|Ga|Us|Ne|Nw|Se|Sw)\b/g, (m) => m.toUpperCase());
+    .replace(TITLE_CAPS_RX, (m) => m.toUpperCase());
   // "100 J W YONCE RD, JOHNSTON, SC, 29832" -> "100 J W Yonce Rd, Johnston"
   HM.shortAddress = (matched) => {
     const parts = String(matched || '').split(',').map((s) => s.trim());
@@ -214,7 +222,7 @@
   HM.pickMatches = (json, city) => {
     const ms = (json && json.result && Array.isArray(json.result.addressMatches)) ? json.result.addressMatches : [];
     const all = ms.map((m) => HM.parseGeocode({ result: { addressMatches: [m] } }));
-    const sc = all.filter((g) => g.state === '45');
+    const sc = all.filter((g) => g.state === STATE.fips);
     const out = { matches: sc, other: all.length - sc.length, pick: null };
     if (sc.length === 1) out.pick = sc[0];
     else if (sc.length > 1 && city) {
@@ -319,7 +327,7 @@
           src: 'People: 2020 census; ' + DRIVE_SRC });
         if (a.border) {
           blocks.push({ key: 'about', lines: ['About ' + a.h.name + ': this hospital is in ' + STATES[a.h.state] +
-            '. This map shows money and federal designations only for South Carolina hospitals.'] });
+            '. This map shows money and federal designations only for ' + STATE.name + ' hospitals.'] });
         } else {
           const lost = HM.lostLine(a.h);
           blocks.push({ key: 'about', title: 'About ' + a.h.name, lines: lost ? [lost] : [], chips: a.h.designations || [],
@@ -341,7 +349,7 @@
 
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-  // A South Carolina emergency room's trauma level in plain words: trauma_level / trauma_pediatric come from the
+  // An emergency room's trauma level in plain words: trauma_level / trauma_pediatric come from the
   // state's published trauma center list; ex is config/explainers.json "trauma". A hospital the
   // list does not name is an emergency room that is not a designated trauma center. No ex, or not an ER: no lines.
   HM.traumaLines = (h, ex) => {

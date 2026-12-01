@@ -222,7 +222,7 @@ def test_reuse_row_must_name_a_feed_that_reads_its_source(tmp_path, capsys):
 
 def test_reuse_computes_and_publishes_cannot_be_left_out(tmp_path, capsys):
     """negative: leaving out `computes`, or an empty `publishes`, no longer slips past the computes-vs-publishes
-    tripwire (a reworded line still can; the G-audit reviewer reads the feed for that)"""
+    tripwire (a reworded line still can; a reviewer reads the feed for that)"""
     mod = load()
     root = write_good(tmp_path)
     reuse = json.loads((root / "reuse.json").read_text(encoding="utf-8"))

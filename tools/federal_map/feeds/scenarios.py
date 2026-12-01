@@ -2,15 +2,14 @@
 
     PY tools/federal_map/feeds/scenarios.py [--src <scenarios_src.json>] [--out <scenarios.json>]
 
-No network. Reads config/scenarios_src.json (hand-written; data contract `scenario_src`) and joins each entry to
+No network. Reads config/scenarios_src.json (hand-written: one entry per scenario, with its kind, stops and sources) and joins each entry to
 - raw/sc-hospitals-2026-11-15/sc_hospitals_master.csv (net_income, fy_end, prior_fy_end, health system),
-- raw/sc-hospital-funding-2026-11/hospital_amounts.csv (S-10 line 5, the Medicaid supplemental and
-  disproportionate-share payments each hospital reported outside its Medicaid net revenue, CMS hospital cost reports),
+- hospital_amounts.csv in the funding raw folder (sc_data/paths.py FUNDING_RAW; S-10 line 5, the Medicaid supplemental
+  and disproportionate-share payments each hospital reported outside its Medicaid net revenue, CMS hospital cost
+  reports; no shipped feed makes it, inputs/README.md gives its columns; absent, the comparison is skipped),
 - page/data/hospitals.geojson (id, name, city, er, money),
-and writes page/data/scenarios.json (data contract `scenarios`). The law behind the money_steps entry is Public Law
-119-21 section 71116, saved as plaw_119-21_one_big_beautiful_bill_act.htm under
-raw/closure-scenarios-2026-11-29/; the senators' list behind the named_list entry is
-markey_2025-06_letter_on_rural_hospitals.pdf in the same folder. The build stops, naming it, on a scenario with no
+and writes page/data/scenarios.json (the scenarios of config/scenarios_src.json with each hospital's figures joined on). The South Carolina entries cite Public Law 119-21 section 71116 (money_steps) and
+a June 2025 letter from senators on rural hospitals (named_list); your scenarios cite their own sources. The build stops, naming it, on a scenario with no
 source address or a non-https one, a named hospital that is not an emergency room on the map, and a stop whose closed
 set runs any neighborhood's ranked list out.
 """
@@ -53,8 +52,16 @@ def read_master():
         return {r["ccn"]: r for r in csv.DictReader(fh)}
 
 
-def read_amounts():
-    with open(AMOUNTS, newline="", encoding="utf-8") as fh:
+def read_amounts(path=None):
+    """{ccn: row} of hospital_amounts.csv (columns and source: inputs/README.md). No feed makes the file: when it is
+    absent this prints a message and returns {}, so no hospital is marked compared and the money-step scenarios show
+    nothing to compare, while the named and status lists still build."""
+    path = Path(path) if path else AMOUNTS
+    if not path.is_file():
+        print(f"SKIP: {path} is missing, so the Medicaid-payment comparison is skipped and no hospital is marked "
+              f"compared (inputs/README.md says how to make the file)")
+        return {}
+    with open(path, newline="", encoding="utf-8") as fh:
         return {r["ccn"]: r for r in csv.DictReader(fh)}
 
 

@@ -4,7 +4,7 @@
 
 No network. Reads the saved drive times to each emergency room's door, door_times.csv in
 raw/shading-split-2026-11-29/door_times/ (routing.openstreetmap.de, pull_door_times.py), through
-access.read_door_times, and writes page/data/er_ranked.json (data contract `er_ranked`):
+access.read_door_times, and writes page/data/er_ranked.json, shaped:
 
     {"built": "YYYY-MM-DD", "doors": [door id, ...], "lists": {geoid: [[door index, minutes], ...]}}
 

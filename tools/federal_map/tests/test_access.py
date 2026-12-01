@@ -54,7 +54,7 @@ def test_saved_pull_is_not_refetched(tmp_path, monkeypatch):
     assert dest.read_bytes() == b"STATEFP,COUNTYFP\n45,001\n"
 
 
-# ---- step 4: the tract table ----
+# ---- the tract table ----
 
 CENTERS = ("﻿STATEFP,COUNTYFP,TRACTCE,POPULATION,LATITUDE,LONGITUDE\n"
            "45,001,000100,1000,34.0,-81.0\n"
@@ -143,7 +143,7 @@ def test_real_tract_file_follows_the_rules():
             assert p["m2"] >= p["m1"] and p["n2"] != p["n1"]
 
 
-# ---- drive-time fix audit finding 1: missing door times stop the build, never fall back to OpenTimes ----
+# ---- missing door times stop the build, never fall back to OpenTimes ----
 
 def door_fixture(tmp_path):
     access = load_feed("access")

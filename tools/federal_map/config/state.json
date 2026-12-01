@@ -1,0 +1,19 @@
+{
+  "_about": "The state this map is built for. Every feed and check reads these values through tools/sc_data/state.py; the page reads its copy in the STATE block at the top of page/logic.js (a test keeps the two equal). To build another state, replace every value here.",
+  "name": "South Carolina",
+  "postal": "SC",
+  "fips": "45",
+  "neighbors": [
+    {"postal": "NC", "name": "North Carolina"},
+    {"postal": "GA", "name": "Georgia"}
+  ],
+  "population": 5118425,
+  "population_source": "2020 Census tract populations summed; the feed stops when the table does not add up to this",
+  "published_over_30_minutes": 425480,
+  "published_over_30_source": "University of South Carolina public health researchers, an ArcGIS road-network analysis: residents more than 30 minutes from a hospital. Recorded for comparison only; leave null when your state has no published figure",
+  "zip_prefixes": ["29"],
+  "ccn_prefix": "42",
+  "bounds": {"south": 32.03, "west": -83.36, "north": 35.22, "east": -78.54},
+  "road_bbox": {"south": 31.75, "west": -83.65, "north": 35.45, "east": -78.35, "why": "the state plus a margin for the emergency rooms across the state line (Overpass query box)"},
+  "overpass_area": "US-SC"
+}

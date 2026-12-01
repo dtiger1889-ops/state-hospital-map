@@ -32,10 +32,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import pull_isochrones as pi  # noqa: E402  (doors, page data path)
 import pull_roads as pr  # noqa: E402
+from sc_data import state  # noqa: E402
 
 MODEL = pr.MODEL
-KX = 111.32 * math.cos(math.radians(33.8))  # km per degree of longitude in South Carolina
-KY = 111.32
+KX = state.KM_PER_DEG_LON  # km per degree of longitude, at the middle latitude of the state's bounds (config/state.json)
+KY = state.KM_PER_DEG_LAT
 LIMIT_MIN = 150.0
 KMH_PER_MPH = 1.609344
 
@@ -116,7 +117,7 @@ def load_roads(path=None, model=MODEL):
 
 def quickest_edges(us, vs, ms):
     """One edge per ordered node pair, the quickest: scipy's csr_matrix SUMS duplicate entries, so two ways sharing a
-    node pair would otherwise add their times (Sol audit 2026-11-29 finding 5)."""
+    node pair would otherwise add their times."""
     order = np.lexsort((ms, vs, us))
     us, vs, ms = us[order], vs[order], ms[order]
     first = np.ones(len(us), bool)
@@ -163,14 +164,12 @@ class Run:
         self._access(cKDTree)
 
     def _access(self, cKDTree):
-        """The access points both the minutes (at) and the drawing (areas) use, so the two agree by design (Sol audit
-        2026-11-29 findings 3 and 4): every main-network road point with its nearest and its second door, thinned to
-        the quickest per CELL_KM cell and door, kept up to the search limit (LIMIT_MIN), so a place farther than the
-        drawn hour still gets its minutes (rerun audit 2026-11-29 finding 3). Thinning moves a door's access point by
-        at most the cell diagonal (0.42 km): a place's minutes can shift by up to about 1.0 minute at the connector's
-        15.53 mph, and a
-        place within that distance of the connector reach can gain or lose a door (rerun audit finding 1; the
-        minutes and the drawing still agree, since both read these points)."""
+        """The access points both the minutes (at) and the drawing (areas) use, so the two agree by design: every
+        main-network road point with its nearest and its second door, thinned to the quickest per CELL_KM cell and
+        door, kept up to the search limit (LIMIT_MIN), so a place farther than the drawn hour still gets its minutes.
+        Thinning moves a door's access point by at most the cell diagonal (0.42 km): a place's minutes can shift by up
+        to about 1.0 minute at the connector's 15.53 mph, and a place within that distance of the connector reach can
+        gain or lose a door (the minutes and the drawing still agree, since both read these points)."""
         v = self.model["connector_mph"] * KMH_PER_MPH / 60
         horizon = LIMIT_MIN
         idx, tt, kk = [], [], []
@@ -246,7 +245,7 @@ def door_areas(run):
     """{door index: {t: polygon}}: the places within t minutes of that door by the same rule as Run.at, from the same
     access points: each point of that door reached in under t minutes gets a disc of radius (t - its minutes) at
     connector speed, capped at connector_max_km. zones.nearest_areas / zones.next_areas then give the places within t
-    of one door / of two different doors (Sol audit 2026-11-29 findings 3 and 4)."""
+    of one door / of two different doors."""
     import shapely
     v = run.model["connector_mph"] * KMH_PER_MPH / 60
     cap = run.model["connector_max_km"]
@@ -297,7 +296,8 @@ def sample_table(path=None):
 
 def drop_next(path=None):
     """Rewrite the drawn zones file without its "next" features, the other features unchanged.
-    Used in place of a --draw rebuild while a rebuild redraws the nearest zones differently (closure-scenarios step 5)."""
+    Used in place of a --draw rebuild when the nearest zones should stay as drawn: a rebuild redraws them a little
+    differently each time."""
     import zones
     path = path or zones.OUT
     fc = json.loads(path.read_text(encoding="utf-8"))

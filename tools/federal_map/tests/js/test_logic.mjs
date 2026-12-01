@@ -482,7 +482,7 @@ test("whatIf: closing A, then A and B, then A, B and C", () => {
   assert.deepEqual([a.people, a.pushed, a.added_min, a.far_min, a.out_people], [400, 300, 10, 35, 0]);
   assert.deepEqual(plain(a.dest.map((d) => [d.to, d.people, d.added_min])), [["hospital:B", 400, 10]]);
   // with no inside points (tract_inside.json missing) no line is drawn: a population center can sit outside its own
-  // outline (audit map-taps-copy-sol-2026-12-01 finding 1); the destination itself is still listed
+  // outline; the destination itself is still listed
   assert.equal(a.dest[0].lon, undefined);
   assert.equal(a.dest[0].from_tract, undefined);
   // with inside points, the line starts at the inside point of the member neighborhood nearest the people-weighted
@@ -625,4 +625,14 @@ test("pickNearest: the dot nearest a finger tap, within reach", () => {
   // negatives: too far, and reach 0 (the old single-pixel behavior)
   assert.equal(HM.pickNearest([{ x: 130, y: 100, i: 0 }], 100, 100, 22), null);
   assert.equal(HM.pickNearest([{ x: 100, y: 100, i: 0 }], 100, 100, 0), null);
+});
+
+test("the page's STATE block equals config/state.json, and the address plan uses it", () => {
+  const cfg = read(path.join(root, "config", "state.json"));
+  const HM = loadHM();
+  const neighbors = Object.fromEntries(cfg.neighbors.map((n) => [n.postal, n.name]));
+  assert.deepEqual(JSON.parse(JSON.stringify(HM.STATE)), {
+    name: cfg.name, postal: cfg.postal, fips: cfg.fips, zip_prefixes: cfg.zip_prefixes, neighbors });
+  const plan = HM.planQuery({ street: "1 Main St", city: "", state: "", zip: "", clean: "1 Main St" }, []);
+  assert.ok(plan.every((q) => q.endsWith(", " + cfg.postal)), plan.join(" | "));
 });

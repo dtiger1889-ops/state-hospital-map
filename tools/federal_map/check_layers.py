@@ -207,7 +207,7 @@ FEEDS_DIR = "tools/federal_map/feeds"
 def _feed_problems(lid, row, srcs, root):
     """Once a layer has a layers.json entry, its row names the feed script(s) that build it, and every named source is
     read by one of them: a feed's text holds the source's address, its raw file's name or its pull folder's name.
-    A tripwire, not proof; the G-audit reviewer reads the feed against the source."""
+    A tripwire, not proof; a reviewer reads the feed against the source."""
     feeds = row.get("feed")
     feeds = [feeds] if isinstance(feeds, str) else (feeds or [])
     if not feeds:

@@ -2,8 +2,8 @@
 
     PY tools/federal_map/feeds/pull_access.py
 
-Pulls, in order: a. Census 2020 tract centers of population for South Carolina; b. CMS hospital
-general information for North Carolina and Georgia; c. Census batch geocoder for the border
+Pulls, in order: a. Census 2020 tract centers of population for the state (config/state.json); b. CMS hospital
+general information for each neighbor state listed there; c. Census batch geocoder for the border
 emergency rooms; d. OpenTimes car travel times (Parquet, to the bulk folder); e. the cut the feeds
 read; f. three geocoder answers saved as test fixtures. A file already saved with the manifest's
 sha256 is read and never downloaded again.
@@ -26,7 +26,7 @@ _TOOLS = str(Path(__file__).resolve().parents[2])
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
 
-from sc_data import cache, paths  # noqa: E402
+from sc_data import cache, paths, state  # noqa: E402
 from sc_data import hospitals as loader  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -38,7 +38,7 @@ FM = Path(__file__).resolve().parents[1]
 FIXTURES = FM / "tests" / "fixtures"
 VIEW = FM / "page" / "config" / "hospital_view.json"
 UA = "sc-atlas-build/1.0"
-CENTERS_URL = "https://www2.census.gov/geo/docs/reference/cenpop2020/tract/CenPop2020_Mean_TR45.txt"
+CENTERS_URL = state.CENPOP_URL
 CMS_URL = ("https://data.cms.gov/provider-data/api/1/datastore/query/xubh-q36u/0"
            "?conditions%5B0%5D%5Bproperty%5D=state&conditions%5B0%5D%5Bvalue%5D={st}&limit=500")
 CMS_META = "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u"
@@ -94,7 +94,7 @@ def pull_cms_border(manifest):
     rows = []
     saved_ua = cache.USER_AGENT
     cache.USER_AGENT = "Python-urllib/3.14"  # data.cms.gov answers 403 to the build's own agent string
-    for st in ("NC", "GA"):
+    for st in state.NEIGHBORS:
         dest = RAW / f"cms_hospital_general_information_{st}.json"
         url = CMS_URL.format(st=st)
         try:
@@ -104,7 +104,10 @@ def pull_cms_border(manifest):
             if not res or any(r.get("state") != st for r in res):
                 raise ValueError("unexpected rows")
         except (urllib.error.URLError, KeyError, ValueError) as e:
-            raise SystemExit(f"STOP: CMS pull for {st} failed ({e}); use the national CSV fallback in step 3b")
+            raise SystemExit(f"STOP: CMS pull for {st} failed ({e}). Fallback: download the Hospital General Information "
+                             f"CSV from https://data.cms.gov/provider-data/dataset/xubh-q36u, keep the rows whose state is {st}, "
+                             f"and save them as {dest} in the shape {{\"results\": [one object per row, the CSV's column names "
+                             f"in lower case with underscores]}}; then run this again")
         manifest[dest.name]["rows"] = len(res)
         rows.extend(res)
     cache.USER_AGENT = saved_ua
@@ -280,7 +283,7 @@ def newest_opentimes_year():
     try:
         years = sorted(set(re.findall(r'href="year=(\d{4})/"', http(OT_BASE, timeout=60).decode())))
         for y in reversed(years):
-            if "times-0.0.1-car" in http(f"{OT_BASE}year={y}/geography=tract/state=45/", timeout=60).decode():
+            if "times-0.0.1-car" in http(f"{OT_BASE}year={y}/geography=tract/state={state.FIPS}/", timeout=60).decode():
                 return int(y)
     except (urllib.error.URLError, OSError):
         pass
@@ -289,13 +292,13 @@ def newest_opentimes_year():
 
 def pull_opentimes(manifest):
     year = newest_opentimes_year()
-    folder = f"{OT_BASE}year={year}/geography=tract/state=45/"
+    folder = f"{OT_BASE}year={year}/geography=tract/state={state.FIPS}/"
     names = sorted(set(re.findall(r'href="([^"]+\.parquet)"', http(folder, timeout=60).decode())))
     total = 0
     files = []
     for n in names:
         dest = BULK_DIR / n
-        e = cache.fetch(folder + n, dest, manifest, f"year={year} tract state 45")
+        e = cache.fetch(folder + n, dest, manifest, f"year={year} tract state {state.FIPS}")
         total += e["bytes"]
         files.append(dest)
     return year, files, total
@@ -328,7 +331,7 @@ def build_cut(centers, parquet_files, hospital_tracts, manifest):
     buf.write("origin_id,destination_id,duration_sec\n")
     for r in cut.itertuples(index=False):
         buf.write(f"{r.origin_id},{r.destination_id},{float(r.duration_sec):g}\n")
-    dest = RAW / "opentimes_cut_sc_tract_to_er_tract.csv"
+    dest = RAW / state.CUT_NAME
     # the cut is derived: always rewrite so it follows the hospital set; manifest row follows
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(buf.getvalue().encode("utf-8"))
@@ -422,8 +425,8 @@ def cut_only():
     follows the emergency room list."""
     mpath = RAW / "manifest.json"
     manifest = cache.load_manifest(mpath)
-    centers = read_centers(RAW / "CenPop2020_Mean_TR45.txt")
-    files = sorted(BULK_DIR.glob("times-*-car-*-tract-45-*.parquet"))
+    centers = read_centers(RAW / state.CENPOP_NAME)
+    files = sorted(BULK_DIR.glob(f"times-*-car-*-tract-{state.FIPS}-*.parquet"))
     if not files:
         print(f"STOP: no OpenTimes files in {BULK_DIR}")
         return 1
@@ -442,8 +445,8 @@ def main():
     mpath = RAW / "manifest.json"
     manifest = cache.load_manifest(mpath)
     # a
-    cdest = RAW / "CenPop2020_Mean_TR45.txt"
-    cache.fetch(CENTERS_URL, cdest, manifest, "state 45 tract centers")
+    cdest = RAW / state.CENPOP_NAME
+    cache.fetch(CENTERS_URL, cdest, manifest, f"state {state.FIPS} tract centers")
     centers = read_centers(cdest)
     manifest[cdest.name]["rows"] = len(centers)
     # b, c

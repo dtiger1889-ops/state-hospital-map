@@ -39,17 +39,9 @@ The agent does the work itself: it reads the code and the lessons, runs the feed
 
 ## What changes for each state
 
-1. Boundaries: Census TIGERweb counties and congressional districts for the state (`tools/federal_map/feeds/boundaries.py`).
-2. Facilities: the CMS hospital list plus the state's licensed-facility list, with the count checked against the state's own number.
-3. Emergency rooms in neighboring states that are someone's nearest, because they count for drive times.
-4. Drive times: router replies to each emergency room's geocoded door, cached, with the raw replies kept.
-5. Census tracts: population, population center, and a point inside each outline (`feeds/inside_points.py`).
-6. Address search: the state assumed when none is typed, and the state's Census Gazetteer places (`feeds/places.py`).
-7. Link-outs: the state's own map sites in `tools/federal_map/page/config/links.json`.
-8. Representatives: `tools/federal_map/page/config/representatives.json` from the state's certified election results.
-9. Page copy that names South Carolina.
-10. The state FIPS code in the feeds' queries (South Carolina is 45).
-11. The hand-written what-if scenarios in `tools/federal_map/config/scenarios_src.json`.
+Section 8 of `lessons/map-building-playbook.md` is the one full list. It starts with `tools/federal_map/config/state.json`, where the state's name, FIPS code, neighbors, population and bounds are set, and goes on to the inputs no script fetches (`inputs/README.md`), the hand-written scenarios, trauma list, map settings and page copy, and the South Carolina only configs to empty or replace.
+
+The South Carolina answer-key tests, test fixtures and probe addresses are not fixed values. Replace them with your state's own, checked against sources outside the code.
 
 ## Run it
 
@@ -61,7 +53,7 @@ pip install -r requirements.txt
 
 The Python dependencies include shapely, numpy, and scipy for the road model. The browser probe also needs camoufox.
 
-Saved downloads go to `raw/` and large ones to `bulk/` at the repo root, both git-ignored. To put them elsewhere, set `MAP_RAW_DIR` and `MAP_BULK_DIR`, or write `tools/sc_data/local_paths.json` as `{"raw_root": "...", "bulk": "..."}` (the format is in `tools/sc_data/paths.py`).
+Saved downloads go to `raw/` and large ones to `bulk/` at the repo root, both git-ignored. To put them elsewhere, set `MAP_RAW_DIR` and `MAP_BULK_DIR`, or write `tools/sc_data/local_paths.json` as `{"raw_root": "...", "bulk": "...", "site_dir": "..."}` (the format is in `tools/sc_data/paths.py`).
 
 Run the feeds in this order. Each script's docstring names what it reads and writes.
 
@@ -75,10 +67,16 @@ python -I tools/federal_map/feeds/areas.py
 python -I tools/federal_map/feeds/inside_points.py
 python -I tools/federal_map/feeds/pull_isochrones.py
 python -I tools/federal_map/feeds/zones.py
+python -I tools/federal_map/feeds/pull_roads.py
+python -I tools/federal_map/feeds/roads.py --draw
+python -I tools/federal_map/feeds/check_times.py
+python -I tools/federal_map/feeds/shading_check.py
 python -I tools/federal_map/feeds/ranked.py
 python -I tools/federal_map/feeds/scenarios.py
 python -I tools/federal_map/feeds/places.py
 ```
+
+`pull_roads.py` saves the main roads from OpenStreetMap, and `roads.py --draw` runs the road model over them and writes the shading file (`drive_zones.geojson`). The live South Carolina map's shading comes from this pair. `pull_isochrones.py` and `zones.py` are an earlier route to the same file, so use one pair or the other. `check_times.py` compares ten random neighborhoods against a second router and sets whether times show as minutes or bands. `shading_check.py` prints counts and the first problems it finds in the drawn shading, so read its line before you trust the shading.
 
 Check the layers:
 
@@ -122,11 +120,13 @@ python -I tools/federal_map/build_site.py --target site --no-copy
 
 This writes `tools/federal_map/build/site/`. It refuses to build if any built file holds a local path, a home-network address, or a pointer to a development file. The site header and share menu are the ones from mackforge.dev (`tools/sc_data/site_nav/`), so swap them for your own site's.
 
+The site icon is optional. Without `tools/sc_data/icon/sc-palmetto.svg` (or `--icon <your.svg>`) the build still runs and prints how to supply one. With no `--site-dir` and no `site_dir` in `local_paths.json` it only builds, and you copy `build/site/` to your host yourself.
+
 ## Limits
 
 - No South Carolina data ships in the repo. A fresh clone has no map data to show until the feeds run.
 - Drive times are by car without traffic, from public routers (OSRM and Valhalla servers run by FOSSGIS). The map shows them in bands where single-minute figures are not proven.
-- The hospital master table the loader reads (`raw/sc-hospitals-2026-11-15/sc_hospitals_master.csv`, one row per Medicare hospital, read by `tools/sc_data/hospitals.py`) was assembled from CMS and state files in a research step that is not part of this repo. Your agent builds that table for your state first.
+- The hospital master table the loader reads (`raw/sc-hospitals-2026-11-15/sc_hospitals_master.csv`, one row per Medicare hospital, read by `tools/sc_data/hospitals.py`) was assembled from CMS and state files in a research step that is not part of this repo. `inputs/README.md` lists its columns and `inputs/hospital_master_template.csv` is its header row. Your agent builds that table for your state first, along with the other inputs that page covers.
 - The folder names under `raw/` still carry their South Carolina names and dates. They are just folder names, set in `tools/sc_data/paths.py` and the feeds.
 
 Questions and problems go to this repo's GitHub Issues.

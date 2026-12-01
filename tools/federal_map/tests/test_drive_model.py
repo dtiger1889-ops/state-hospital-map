@@ -71,7 +71,7 @@ def test_default_is_no_speeding():
 
 
 def test_parallel_edges_keep_the_quickest():
-    """Two ways sharing a node pair (2 and 3 minutes): one edge at 2, never 5 (Sol audit 2026-11-29 finding 5)."""
+    """Two ways sharing a node pair (2 and 3 minutes): one edge at 2, never 5."""
     import numpy as np
     us, vs, ms = roads.quickest_edges(np.array([0, 0, 1]), np.array([1, 1, 2]), np.array([3.0, 2.0, 4.0]))
     assert list(zip(us.tolist(), vs.tolist(), ms.tolist())) == [(0, 1, 2.0), (1, 2, 4.0)]
@@ -97,7 +97,7 @@ def drawn_step(cs_areas, lon, lat):
 
 
 def test_minutes_and_drawing_share_one_access_rule():
-    """Sol audit 2026-11-29 finding 3: sixteen slow points beside a place and one quick point 1 km off. The place's
+    """Sixteen slow points beside a place and one quick point 1 km off. The place's
     minutes and the drawn zone both come from the quick point."""
     import zones
     slow = [(-81.0 + i * 1e-5, 34.0, 30.0, 0) for i in range(16)]
@@ -111,7 +111,7 @@ def test_minutes_and_drawing_share_one_access_rule():
 
 
 def test_second_door_is_a_different_door_reached_from_the_place():
-    """Sol audit 2026-11-29 finding 4: door A beside one road point, door B beside another 1 km away. The midpoint is
+    """Door A beside one road point, door B beside another 1 km away. The midpoint is
     within a few minutes of both, in the minutes and in the drawn second-door zones."""
     import zones
     x = 1 / roads.KX

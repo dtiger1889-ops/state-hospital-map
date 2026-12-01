@@ -2,7 +2,7 @@
 
     PY tools/federal_map/feeds/areas.py
 
-Pulls the 2020 census tract shapes for South Carolina from Census TIGERweb, one county per request (a statewide
+Pulls the 2020 census tract shapes for the state (config/state.json) from Census TIGERweb, one county per request (a statewide
 request is refused), into the bulk data folder (about 50 MB, outside the repo; sc_data/paths.py BULK) with a manifest in the repo. A county
 file already saved is read, never downloaded again. Then, with no network:
   page/data/tract_areas.geojson    one simplified polygon per tract: geoid, n1, m1, n2, m2 from tracts.geojson
@@ -24,9 +24,9 @@ from shapely.geometry import mapping, shape
 _TOOLS = str(Path(__file__).resolve().parents[2])
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
-from sc_data import paths  # noqa: E402
+from sc_data import paths, state  # noqa: E402
 
-FM = Path(__file__).resolve().parents[1]
+FM =Path(__file__).resolve().parents[1]
 PAGE_DATA = FM / "page" / "data"
 BULK = paths.BULK / "tigerweb_tracts"
 MANIFEST = paths.ACCESS_RAW / "tigerweb_tracts_manifest.json"
@@ -41,7 +41,7 @@ class StopError(ValueError):
 
 
 def query_url(county3):
-    q = {"where": f"STATE='45' AND COUNTY='{county3}'", "outFields": "GEOID,STATE,COUNTY,TRACT",
+    q = {"where": f"STATE='{state.FIPS}' AND COUNTY='{county3}'", "outFields": "GEOID,STATE,COUNTY,TRACT",
          "outSR": "4326", "f": "geojson", "returnGeometry": "true"}
     return BASE + "?" + urllib.parse.urlencode(q)
 
@@ -54,7 +54,7 @@ def fetch(url):
 def load_county(county3, manifest, fetcher=None, bulk=None):
     """Body of one county's raw answer. A saved file is evidence: read it, never download over it."""
     bulk = bulk or BULK
-    name = f"tigerweb_tracts_45{county3}.geojson"
+    name = f"tigerweb_tracts_{state.FIPS}{county3}.geojson"
     raw = bulk / name
     url = query_url(county3)
     if raw.exists():
@@ -62,7 +62,7 @@ def load_county(county3, manifest, fetcher=None, bulk=None):
     body = (fetcher or fetch)(url)
     data = json.loads(body)
     if "features" not in data:
-        raise StopError(f"TIGERweb gave no features for county 45{county3}: {body[:120]!r}")
+        raise StopError(f"TIGERweb gave no features for county {state.FIPS}{county3}: {body[:120]!r}")
     bulk.mkdir(parents=True, exist_ok=True)
     raw.write_bytes(body)
     manifest[name] = {"url": url, "rows": len(data["features"]), "bytes": len(body),
@@ -94,10 +94,10 @@ def simplify(geoms):
 
 def routes(tract_points, hospitals):
     """Closure route lines. tract_points: list of tract properties with lon, lat; hospitals: {id: {name, city, lon, lat}}
-    for every South Carolina and border emergency room. Returns GeoJSON features."""
+    for every emergency room in the state and across its border. Returns GeoJSON features."""
     by_h = {}
     for t in tract_points:
-        if t["n1"] and t["n2"] and t["n1"].startswith("hospital:42"):
+        if t["n1"] and t["n2"] and t["n1"].startswith("hospital:" + state.CCN_PREFIX):
             by_h.setdefault(t["n1"], []).append(t)
     feats = []
     for hid in sorted(by_h):

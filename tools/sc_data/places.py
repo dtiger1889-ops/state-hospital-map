@@ -1,6 +1,6 @@
 """Hospital placement file shared by the map and the funding chart.
 
-data/hospital_places.json is written by the map's hospitals feed (M3a):
+data/hospital_places.json is written by the map's hospitals feed (federal_map/feeds/hospitals.py):
     {ccn: {cd, county, county_fips, lat, lon, coord_source, placed_by}}
 or, for a hospital the feed could not place,
     {ccn: {unplaced: <reason>, cd: null, county: null, county_fips: null, lat: null, lon: null}}

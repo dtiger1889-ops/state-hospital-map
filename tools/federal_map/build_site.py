@@ -1,10 +1,11 @@
 """Build the hospital map's public copy for a static site (mackforge.dev serves the South Carolina one).
 
-    PY tools/federal_map/build_site.py --target site [--site-dir <mackforge-site clone>] [--no-copy]
+    PY tools/federal_map/build_site.py --target site [--site-dir <static-site clone>] [--no-copy]
 
-Mirrors tools/funding_sankey/build_page.py. It stops (exit 1, "site icon missing") before writing anything when the shared
-South Carolina icon (tools/sc_data/icon/sc-palmetto.svg) is absent or empty. Otherwise it writes build/site/ in the site's
-own layout:
+It writes build/site/ in a static site's layout. The site icon (tools/sc_data/icon/sc-palmetto.svg, or --icon <svg>) is
+optional: without one the build still runs and prints how to supply one (the header's icon and the tab icon then stay
+empty). With no --site-dir and no `site_dir` in tools/sc_data/local_paths.json (or MAP_SITE_DIR), it only builds; copy
+build/site/ to your host yourself. The layout:
   sc/                         a copy of page/, less every config/layers.json entry with "public": false or "demo": true
                                (example data, shown only with ?demo=1) and each file only those entries used, plus the
                                site pieces: the link preview tags (site/head.html) at the page's <!--SITE_HEAD--> marker,
@@ -32,6 +33,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE.parent) not in sys.path:
+    sys.path.insert(0, str(HERE.parent))
+from sc_data import paths  # noqa: E402
+
 PAGE = HERE / "page"
 OUT = HERE / "build" / "site"
 ICON = HERE.parent / "sc_data" / "icon" / "sc-palmetto.svg"
@@ -44,7 +49,7 @@ NAV_ROOT = "../"  # sc/ is one folder below the site root
 NAV_CURRENT = ' aria-current="page"'  # the header's South Carolina icon links to this page
 MARKERS = {"<!--SITE_HEAD-->": "head.html"}
 SITE_PIECES = ("head.html", "site.css", "preview.png")
-SITE_REPO = HERE.parents[2] / "portfolio_repos" / "mackforge-site"
+SITE_REPO = paths.SITE_DIR  # None unless local_paths.json or MAP_SITE_DIR names a static-site clone
 SITE_PAGE = "sc"
 KEEP_OUT = ("sc/funding/",)  # the clone's folders this build never writes or lists
 TEXT_SUFFIXES = (".html", ".js", ".mjs", ".css", ".json", ".geojson", ".md", ".txt", ".svg")
@@ -137,13 +142,12 @@ def stamp_assets(root):
 
 
 def build(out=OUT,page=PAGE, icon=ICON, template=SITE_TEMPLATE, share_js=SHARE_JS, nav_dir=NAV_DIR):
-    """Write the public copy under out. Raises BuildError before writing anything when the icon is missing or empty, a
-    site piece or page marker is missing, or config/layers.json cannot be read. Returns (hits, dropped entry ids, dropped
-    files)."""
+    """Write the public copy under out. Raises BuildError before writing anything when a site piece or page marker is
+    missing, or config/layers.json cannot be read. A missing or empty icon is not an error: the copy is built without it
+    (see icon_missing). Returns (hits, dropped entry ids, dropped files)."""
     out, page, icon, template, share_js, nav_dir = (Path(out), Path(page), Path(icon), Path(template), Path(share_js),
                                                     Path(nav_dir))
-    if not icon.is_file() or icon.stat().st_size == 0:
-        raise BuildError(f"site icon missing: {icon.name} (run tools/sc_data/icon/build_sc_icon.py)")
+    has_icon = icon.is_file() and icon.stat().st_size > 0
     for p in [template / n for n in SITE_PIECES] + [share_js] + [nav_dir / n for n in NAV_PIECES]:
         if not p.is_file() or p.stat().st_size == 0:
             raise BuildError(f"site piece {p.name} missing from {p.parent.name}/")
@@ -184,10 +188,21 @@ def build(out=OUT,page=PAGE, icon=ICON, template=SITE_TEMPLATE, share_js=SHARE_J
         shutil.copy2(nav_dir / name, dest / name)
     (dest / "assets").mkdir(exist_ok=True)
     shutil.copy2(template / "preview.png", dest / "assets" / "preview.png")
-    (out / "assets" / "icons").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(icon, out / "assets" / "icons" / icon.name)
+    if has_icon:
+        (out / "assets" / "icons").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(icon, out / "assets" / "icons" / icon.name)
     stamp_assets(dest)
     return local_path_hits(out), [e.get("id") for e in dropped], gone
+
+
+def icon_missing(icon):
+    """The note to print when the site icon is absent or empty, else None."""
+    icon = Path(icon)
+    if icon.is_file() and icon.stat().st_size > 0:
+        return None
+    return (f"no site icon at {icon}: the header's icon and the tab icon will not load. Supply one by saving an SVG as "
+            f"tools/sc_data/icon/{icon.name} (tools/sc_data/icon/build_sc_icon.py draws this map's, from a state outline "
+            f"you provide) or by passing --icon <your.svg>; the file lands at assets/icons/{icon.name}")
 
 
 def copy_to_site(out, site_dir):
@@ -220,7 +235,8 @@ def copy_to_site(out, site_dir):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--target", required=True, choices=["site"])
-    ap.add_argument("--site-dir", default=str(SITE_REPO), help="the mackforge-site clone the copy goes into")
+    ap.add_argument("--site-dir", default=str(SITE_REPO) if SITE_REPO else None,
+                    help="the static-site clone the copy goes into (default: site_dir in local_paths.json; none = build only)")
     ap.add_argument("--no-copy", action="store_true", help="build build/site/ only")
     ap.add_argument("--out", default=str(OUT), help=argparse.SUPPRESS)
     ap.add_argument("--page", default=str(PAGE), help=argparse.SUPPRESS)
@@ -242,6 +258,13 @@ def main(argv=None):
         return 1
     print(f"wrote build/site/{SITE_PAGE}; no local path or build note found; entries dropped {len(dropped)}"
           + (f" ({', '.join(map(str, dropped))}; files dropped: {', '.join(gone) or 'none'})" if dropped else ""))
+    note = icon_missing(a.icon)
+    if note:
+        print(f"build_site: note: {note}")
+    if not a.no_copy and not a.site_dir:
+        print("build_site: no site clone given (--site-dir, or site_dir in tools/sc_data/local_paths.json): built "
+              "build/site/ only; copy it to your host")
+        return 0
     if not a.no_copy:
         try:
             files, removed = copy_to_site(a.out, a.site_dir)

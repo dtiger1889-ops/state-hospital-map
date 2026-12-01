@@ -1,6 +1,10 @@
 # The feeds and tests
 shapely==2.1.2
 numpy==2.4.4
+pytest==9.0.3
+# feeds/pull_access.py (reads the OpenTimes drive time tables, which are Parquet files)
+pandas==3.0.2
+pyarrow==26.0.1
 # feeds/roads.py (the drive-time road model)
 scipy==1.17.1
 # probe_map.py only (the headless browser checks)

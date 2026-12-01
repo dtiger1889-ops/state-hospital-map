@@ -1,6 +1,6 @@
-"""Build SC county and congressional district GeoJSON from Census TIGERweb (route a).
+"""Build the state's county and congressional district GeoJSON from Census TIGERweb.
 
-Saves each raw response to raw/sc-federal-map-2026-11/, writes SOURCES.md
+Saves each raw response to the map raw folder (sc_data/paths.py MAP_RAW), writes SOURCES.md
 there, then writes page/data/counties.geojson and page/data/districts.geojson.
 Run: python -I tools/federal_map/feeds/boundaries.py
 """
@@ -17,7 +17,7 @@ from shapely.geometry import mapping, shape
 _TOOLS = str(Path(__file__).resolve().parents[2])
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
-from sc_data import paths  # noqa: E402
+from sc_data import paths, state  # noqa: E402
 
 ROOT = paths.ROOT
 RAW = paths.MAP_RAW
@@ -25,8 +25,9 @@ OUT = ROOT / "tools" / "federal_map" / "page" / "data"
 BASE = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb"
 SOURCES = [
     # (raw file, service/layer path, where clause, label)
-    ("tigerweb_counties_layer1_sc.geojson", "State_County/MapServer/1", "STATE='45'", "Counties"),
-    ("tigerweb_cd119_layer4_sc.geojson", "Legislative/MapServer/4", "STATE='45'", "119th Congressional Districts"),
+    (f"tigerweb_counties_layer1_{state.LOWER}.geojson", "State_County/MapServer/1", f"STATE='{state.FIPS}'", "Counties"),
+    (f"tigerweb_cd119_layer4_{state.LOWER}.geojson", "Legislative/MapServer/4", f"STATE='{state.FIPS}'",
+     "119th Congressional Districts"),
 ]
 TOLERANCE = 0.002  # degrees, about 200 m
 
@@ -77,7 +78,7 @@ def main():
         rows.append(f"| {fname} | {url} | {len(data['features'])} | {len(body)} | {hashlib.sha256(body).hexdigest()} |")
     if any_fetched:
         (RAW / "SOURCES.md").write_text(
-        "# Sources: SC federal map boundaries\n\nCensus TIGERweb REST, query with f=geojson, state 45. "
+        f"# Sources: {state.POSTAL} federal map boundaries\n\nCensus TIGERweb REST, query with f=geojson, state {state.FIPS}. "
         "Raw responses, read-only evidence.\n\n| file | URL (query) | rows | bytes | sha256 |\n|---|---|---|---|---|\n"
         + "\n".join(rows) + "\n", encoding="utf-8")
 

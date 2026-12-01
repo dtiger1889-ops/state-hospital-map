@@ -186,13 +186,24 @@ def test_ordinary_public_text_passes_the_scan(tmp_path):
     assert hits == []
 
 
-def test_stops_with_site_icon_missing_and_writes_nothing(tmp_path, capsys):
+def test_builds_without_the_site_icon_and_says_how_to_supply_one(tmp_path, capsys):
     page, kw = make_page(tmp_path)
     kw["icon"] = tmp_path / "none.svg"
     out = tmp_path / "site"
     rc = bs.main(["--target", "site", "--no-copy", "--out", str(out), "--page", str(page)] + args(kw))
-    assert rc == 1 and "site icon missing" in capsys.readouterr().out
-    assert not out.exists()
+    text = capsys.readouterr().out
+    assert rc == 0 and "no site icon" in text and "--icon <your.svg>" in text
+    assert (out / "sc" / "index.html").is_file()
+    assert not (out / "assets" / "icons").exists()
+
+
+def test_with_no_site_clone_given_it_builds_only(tmp_path, capsys, monkeypatch):
+    page, kw = make_page(tmp_path)
+    out = tmp_path / "site"
+    monkeypatch.setattr(bs, "SITE_REPO", None)
+    rc = bs.main(["--target", "site", "--out", str(out), "--page", str(page)] + args(kw))
+    text = capsys.readouterr().out
+    assert rc == 0 and "no site clone given" in text and (out / "sc" / "index.html").is_file()
 
 
 def test_copy_into_the_clone_never_touches_funding(tmp_path):

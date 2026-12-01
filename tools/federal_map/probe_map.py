@@ -714,7 +714,7 @@ def tap_checks(browser, base, out):
         check(f"T4 {PW} x {PH}: a tap on a hospital's name opens that hospital's card", False, "no name label 30+ px from a dot")
     # T5: two dots both within the 22 px reach of the tap: the nearer one wins. The spot is off both dots' painted
     # edges, a is nearer by 2 px or more, b is still inside the reach, and no third dot is within the reach
-    # (audit map-taps-copy-sol-2026-12-01 finding 3: the old spot kept b outside the reach, so it proved nothing).
+    # (b must sit inside the reach, or the test proves nothing).
     REACH = 22
 
     def pair_spot(a, b):
@@ -1252,8 +1252,8 @@ def sizing_checks(browser, base, out, sc):
         longs[k] = dict(mw(page, LINES_JS), share=page.evaluate(SHARE_JS)["map_share"])
         page.screenshot(path=str(out / f"phone-peek-{k.replace(' ', '-')}.png"))
         if k == "long town":
-            # negative: the same card sized as before 4b8b36c (to the end of its second line, where the drive time was,
-            # no line limit) fails the share check
+            # negative: the same card with no line limit (sized to the end of its second line, where the drive time
+            # was) fails the share check
             page.evaluate("(() => { document.querySelector('#card').dataset.kind = 'uncapped'; const ps = "
                           "document.querySelectorAll('#card-body .blk-nearest p'); ps[0].classList.remove('peek-end'); "
                           "ps[1].classList.add('peek-end'); })()")
@@ -1496,12 +1496,14 @@ def views(browser, base, out, prefix):
 # ---- W1-W6: "What if hospitals closed?". Each compares the page with the Python
 # reference feeds/whatif.py run on the same closed set (the same rules as HM.whatIf, written separately).
 sys.path.insert(0, str(HERE / "feeds"))
+sys.path.insert(0, str(HERE.parent))
 import whatif as WREF  # noqa: E402
+from sc_data import state as STATE  # noqa: E402  (config/state.json)
 
 BANNER = "This shows what would change if these hospitals closed. It does not predict that they will."
 LAW, NAMED = "medicaid-2025-law", "named-at-risk-2025"
 LAW_2032 = ["Prisma Health Oconee Memorial", "Carolina Pines", "MUSC Health Black River", "Beaufort County Memorial",
-            "Edgefield County Healthcare"]  # the spec's answer key ("The numbers behind the at-risk rule", 50%)
+            "Edgefield County Healthcare"]  # the hospitals the 50% at-risk rule names in the scenario file (a South Carolina answer key)
 NAMED_CITIES = ["Seneca", "Chester", "Mullins", "Orangeburg", "Abbeville"]
 # a target a finger can hit: on screen, and the element itself is what a tap at its middle lands on
 TAP_JS = """(sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect();
@@ -1686,7 +1688,7 @@ DOT_JS = ("(id) => document.dispatchEvent(new CustomEvent('layer-card', {detail:
 
 
 def keep_checks(page, label, ref):
-    """Audit 2026-11-29 findings 1-2: the visitor's own picks survive 'Show them' and 'Also close', and a dot tapped
+    """The visitor's own picks survive 'Show them' and 'Also close', and a dot tapped
     while an address card is open over the scenario brings the what-if card back with the map's set."""
     open_law_2032(page)
     c0 = set(mw(page, CLOSED_JS))
@@ -1709,7 +1711,7 @@ def keep_checks(page, label, ref):
           "(and the map's closed set differs from the scenario's own, so the old reset would fail)",
           bool(u) and bool(x) and after == want and want != c0 and (shown or bool(extra.strip())),
           f"untick {u}; tap {x}; want {sorted(want)}; got {sorted(after)}")
-    # the already-losing hospitals, from the scenario file's own figures (spec "The rule": compared, with a loss before any cut)
+    # the already-losing hospitals, from the scenario file's own figures (compared, with a loss before any cut)
     law = next(s for s in ref[2] if s["id"] == LAW)
     losing = {h["id"] for h in law["hospitals"] if h["compared"] and h["net_income"] is not None
               and h.get("extra_medicaid") is not None and h["net_income"] < 0}
@@ -2380,7 +2382,7 @@ def main(argv=None):
 
         # check 2, the four card branches, rendered from fixture tracts
         b1 = next(iter(border.values()))
-        st = {"NC": "North Carolina", "GA": "Georgia"}[b1["state"]]
+        st = STATE.NEIGHBOR_NAMES[b1["state"]]
         abb = sc["hospital:421301"]
         cases = [
             ("n1 a border hospital", {"n1": b1["id"], "m1": 12, "n2": abb["id"], "m2": 25, "closer_than_pct": 50},
@@ -2401,7 +2403,7 @@ def main(argv=None):
             got = mw(page, js)
             missing = [w for w in want if w not in got]
             extra = name == "n1 a border hospital" and ("See where" in got or page.evaluate("document.querySelectorAll('#card .chip').length") > 0)
-            check(f"2: card branch '{name}' reads as the spec's Lookup card text", not missing and not extra, f"missing {missing}")
+            check(f"2: card branch '{name}' reads as the planned Lookup card text", not missing and not extra, f"missing {missing}")
             close_card(page)
 
         # check 5: hospital cards from taps
@@ -2669,8 +2671,8 @@ def main(argv=None):
     badp = [g for g, p in tracts.items() if not ((p["n1"] is None and p["m1"] is None and p["n2"] is None and p["m2"] is None)
             or (p["n1"] and p["m1"] is not None and ((p["n2"] and p["m2"] is not None and p["m2"] >= p["m1"] and p["n2"] != p["n1"])
                                                       or (p["n2"] is None and p["m2"] is None))))]
-    check("11: every tract has m2 >= m1 and an allowed null pattern; people total 5,118,425",
-          not badp and sum(p["pop"] for p in tracts.values()) == 5118425, f"bad {badp[:3]}")
+    check(f"11: every tract has m2 >= m1 and an allowed null pattern; people total {STATE.POPULATION:,}",
+          not badp and sum(p["pop"] for p in tracts.values()) == STATE.POPULATION, f"bad {badp[:3]}")
 
     print(f"{sum(results)} of {len(results)} checks pass")
     return 0 if all(results) else 1

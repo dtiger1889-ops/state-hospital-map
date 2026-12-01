@@ -1,5 +1,6 @@
 {
   "sankey": "https://mackforge.dev/sc/funding",
+  "sankey_label": "South Carolina hospital funding: where each hospital’s money comes from",
   "sankey_deep_link": true,
   "directions": "https://www.google.com/maps/dir/?api=1&destination=",
   "outbound": [
@@ -10,6 +11,7 @@
     { "label": "County health snapshot (SC Revenue and Fiscal Affairs)", "url": "https://experience.arcgis.com/experience/2fabf9a2cc214125ad28cc627a108c49/page/South-Carolina", "why": "county health figures" },
     { "label": "Find your U.S. House member", "url": "https://www.house.gov/representatives/find-your-representative", "why": "who represents your district" },
     { "label": "Rural hospitals that have closed since 2005 (UNC Sheps Center)", "url": "https://www.shepscenter.unc.edu/programs-projects/rural-health/rural-hospital-closures/", "why": "the hospitals that have already closed; this map shows what a closing would do to the drive" },
-    { "label": "What the 2025 law changes in Medicaid payments to hospitals (KFF)", "url": "https://www.kff.org/medicaid/issue-brief/forthcoming-policy-changes-to-medicaid-state-directed-payments/", "why": "the law's payment limits in plain terms" }
+    { "label": "What the 2025 law changes in Medicaid payments to hospitals (KFF)", "url": "https://www.kff.org/medicaid/issue-brief/forthcoming-policy-changes-to-medicaid-state-directed-payments/", "why": "the law's payment limits in plain terms" },
+    { "label": "Build this map for your state (code and guide)", "url": "https://github.com/dtiger1889-ops/state-hospital-map", "why": "the code and a guide for having an AI agent build it for another state" }
   ]
 }

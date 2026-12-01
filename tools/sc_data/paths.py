@@ -4,8 +4,9 @@ Two data roots, each set in one place:
   RAW_ROOT  saved source pulls (small files, one folder per pull, each with a manifest)
   BULK      large downloads kept outside the repo (tract shapes, road networks, drive-time tables)
 Defaults are `raw/` and `bulk/` at the repo root. An optional `tools/sc_data/local_paths.json`,
-{"raw_root": "<folder>", "bulk": "<folder>"} (absolute, or relative to the repo root), overrides them;
-the environment variables MAP_RAW_DIR and MAP_BULK_DIR override that file.
+{"raw_root": "<folder>", "bulk": "<folder>", "site_dir": "<folder>"} (absolute, or relative to the repo root), overrides
+them; the environment variables MAP_RAW_DIR, MAP_BULK_DIR and MAP_SITE_DIR override that file. site_dir is the
+static-site clone build_site.py copies into; with none set it only builds.
 """
 import json
 import os
@@ -28,6 +29,8 @@ def _root(env_name, key, default):
 
 RAW_ROOT = _root("MAP_RAW_DIR", "raw_root", ROOT / "raw")
 BULK = _root("MAP_BULK_DIR", "bulk", ROOT / "bulk")
+# the static-site folder build_site.py copies the built map into; None (build only) unless set the same two ways
+SITE_DIR = _root("MAP_SITE_DIR", "site_dir", None)
 HOSPITAL_RAW = RAW_ROOT / "sc-hospitals-2026-11-15"
 MASTER_CSV = HOSPITAL_RAW / "sc_hospitals_master.csv"
 MAP_RAW = RAW_ROOT / "sc-federal-map-2026-11"

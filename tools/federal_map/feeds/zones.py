@@ -8,12 +8,12 @@ page/data/drive_zones.geojson, the file the page's drive-time layer draws. Two k
                   lo = hi - STEP): m1 the middle of the step (hi - STEP/2). The last feature (hi null, m1 null) is the
                   rest of the state: no door within TOP minutes by road.
   kind "next"     the same for the SECOND emergency room (no page control draws these; the switch that did was
-                  removed in ba91541, and the shipped file carries no next zones, roads.py --drop-next): the places that
+                  removed, and the shipped file carries no next zones, roads.py --drop-next): the places that
                   first come within `hi` minutes of two different doors; m2 the middle of the step, null past TOP.
 Merge rule (nearest door wins): area(door, t) is the door's t-minute contour, made to contain its smaller ones; the
 nearest layer's area at t is the union over every door, the next layer's the union of every place inside two doors'
 areas. Each is simplified by SIMPLIFY (about 200 m), its holes under MIN_PART_KM2 filled, and made to contain the one
-before; step t's zone is the area at t minus the area at t - STEP, clipped to South Carolina (the union of the page's
+before; step t's zone is the area at t minus the area at t - STEP, clipped to the state (the union of the page's
 census tract shapes). Parts smaller than MIN_PART_KM2 (slivers where two contour edges nearly meet) join the touching
 zone they share the most edge with. No grid: every edge is a Valhalla contour or the state line.
 
@@ -31,6 +31,7 @@ from shapely.geometry import Point, mapping, shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pull_isochrones as pi  # noqa: E402
+from sc_data import state  # noqa: E402
 
 PAGE_DATA = pi.PAGE_DATA
 OUT = PAGE_DATA / "drive_zones.geojson"
@@ -40,7 +41,7 @@ SIMPLIFY = 0.008    # degrees, about 800 m: each area is widened by half this, t
 DOOR_KM = 1.5       # within this of a door the area is kept exactly as the router drew it
 PRECISION = 0.0005  # degrees, about 50 m
 MIN_PART_KM2 = 1.0  # a zone part or hole smaller than this joins its neighbor (a sliver, not a place)
-KM2_PER_DEG2 = 111.32 * 111.32 * 0.83  # at South Carolina's latitude (cos 34 degrees)
+KM2_PER_DEG2 = state.KM2_PER_DEG2  # at the middle latitude of the state's bounds (config/state.json)
 ERROR_OK = 5.0      # minutes: the accepted error, plus or minus
 
 

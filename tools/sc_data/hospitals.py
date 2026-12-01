@@ -3,11 +3,15 @@
     PY tools/sc_data/hospitals.py --summary [--csv <master csv>]
 
 load() returns one dict per row of the hospital master CSV: numbers as numbers, blank as None,
-plus the derived fields in DERIVED. The rural rule is the one in tools/sc_hospitals/build_outputs.py
-(location only: FORHP approximation, nonmetro county, or critical access; blank for federal hospitals).
+plus the derived fields in DERIVED. The rural rule is location only: the FORHP approximation, a nonmetro county,
+or critical access; blank for federal hospitals (any_rural below).
 It stops on a repeated or malformed CCN.
+
+The master CSV is an input no feed fetches: you build it for your state. inputs/README.md lists its columns and
+their allowed values; inputs/hospital_master_template.csv is the header row to start from.
 """
 import csv
+import errno
 import re
 import sys
 from pathlib import Path
@@ -49,13 +53,17 @@ def _is_number(v):
 def read_rows(csv_path=None):
     """The master CSV as a header list and a list of raw string dicts."""
     p = Path(csv_path) if csv_path else paths.MASTER_CSV
+    if not p.is_file():
+        raise FileNotFoundError(errno.ENOENT, "the hospital master CSV is missing and no feed makes it: build it from "
+                                "the columns in inputs/README.md (header row: inputs/hospital_master_template.csv)", str(p))
     with open(p, newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         return list(reader.fieldnames or []), list(reader)
 
 
 def any_rural(r):
-    """True, False, or None for a federal hospital (build_outputs.py lines 66-68)."""
+    """True when the FORHP approximation, a nonmetro county or critical access says rural; None for a federal hospital
+    that none of them marks; else False."""
     rural = [r.get("forhp_rural_approx") == "yes", r.get("county_nonmetro") == "yes",
              (r.get("critical_access") or "").startswith("yes")]
     if any(rural):

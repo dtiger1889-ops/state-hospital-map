@@ -18,6 +18,7 @@ if _TOOLS not in sys.path:
 
 from sc_data import hospitals as loader  # noqa: E402
 from sc_data import paths  # noqa: E402
+from sc_data import state  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hospitals as hosp_feed  # noqa: E402
@@ -26,8 +27,8 @@ import er_campuses  # noqa: E402
 RAW = paths.ACCESS_RAW
 DOOR_TIMES = paths.RAW_ROOT / "shading-split-2026-11-29" / "door_times" / "door_times.csv"
 OUT = Path(__file__).resolve().parents[1] / "page" / "data"
-STATE_POP = 5_118_425
-USC_OVER_30 = 425_480
+STATE_POP = state.POPULATION
+USC_OVER_30 = state.PUBLISHED_OVER_30  # the state's published comparison figure; None when there is none
 BANDS = (("under 10", 0, 10), ("10-20", 10, 20), ("20-30", 20, 30), ("30-45", 30, 45.0000001), ("over 45", 45.0000001, 1e18))
 
 
@@ -77,7 +78,7 @@ def read_border_matched(path):
 
 
 def tract_hospitals(rows, ers, border):
-    """{tract id: [CCN, ...]} for South Carolina emergency rooms and matched border emergency rooms."""
+    """{tract id: [CCN, ...]} for the state's emergency rooms and matched border emergency rooms."""
     out = {}
     for r in rows:
         if r["ccn"] in ers and r.get("ruca_2020_tract"):
@@ -89,8 +90,8 @@ def tract_hospitals(rows, ers, border):
 
 def tract_ers(campuses, border):
     """{tract id: [key, ...]} for the emergency room campuses of feeds/er_campuses.py (key: the Medicare number, or the
-    state license of a campus that shares one) and matched border emergency rooms. tract_hospitals above is the
-    Medicare-number list the map used before 2026-11-29, kept for the tests that prove it missed campuses."""
+    state license of a campus that shares one) and matched border emergency rooms. tract_hospitals above lists
+    Medicare numbers only, which miss campuses that share a number; it is kept for the tests that prove that."""
     out = {}
     for c in campuses:
         out.setdefault(c["tract"], []).append(c["key"])
@@ -102,7 +103,7 @@ def tract_ers(campuses, border):
 def read_door_times(path):
     """{origin tract: {ccn: seconds}} from door_times.csv (pull_door_times.py). Every origin the router was asked about
     has an entry; a pair with no road route is left out of it, so an origin with no route at all maps to {}. A missing
-    file raises: the build never falls back to the centroid method (drive-time fix audit, finding 1)."""
+    file raises: the build never falls back to the centroid method."""
     out = {}
     with open(Path(path), newline="", encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
@@ -173,8 +174,8 @@ def to_geojson(tracts):
 
 
 def main():
-    centers = read_centers(RAW / "CenPop2020_Mean_TR45.txt")
-    cut = read_cut(RAW / "opentimes_cut_sc_tract_to_er_tract.csv")
+    centers = read_centers(RAW / state.CENPOP_NAME)
+    cut = read_cut(RAW / state.CUT_NAME)
     border = read_border_matched(RAW / "border_er_geocoded.csv")
     try:
         campuses, _ = er_campuses.load()
@@ -194,13 +195,14 @@ def main():
     report = {"tracts": len(tracts), "state_population": total, "people_by_band_of_m1": bands,
               "one_emergency_room_reachable_tracts": one_reach,
               "people_over_30_minutes": over30,
-              "usc_published_over_30_minutes": USC_OVER_30,
-              "comparison_note": "USC's figure uses a different method and hospital list; recorded for comparison, never forced to match."}
+              "published_over_30_minutes": USC_OVER_30,
+              "comparison_note": "The published figure uses a different method and hospital list; recorded for comparison, never forced to match."}
     (RAW / "access_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     five = [bands[n] for n, _, _ in BANDS]
     print(f"tracts {len(tracts):,}; people {total:,}; by band {' / '.join(f'{v:,}' for v in five)} "
           f"+ no road route {bands['no road route']:,} = {sum(five) + bands['no road route']:,}; "
-          f"one emergency room reachable {one_reach} tracts; over 30 minutes {over30:,} (USC published {USC_OVER_30:,})")
+          f"one emergency room reachable {one_reach} tracts; over 30 minutes {over30:,}"
+          + (f" (published figure {USC_OVER_30:,})" if USC_OVER_30 else ""))
     return 0
 
 

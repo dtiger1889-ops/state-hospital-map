@@ -1,5 +1,5 @@
-"""The next-closest drive switch is gone from the map (ba91541): no text a visitor reads, and no source row that the
-page lists, still says the shading shows the drive to the next closest emergency room (session gaps audit finding 2).
+"""The next-closest drive switch is gone from the map: no text a visitor reads, and no source row that the
+page lists, still says the shading shows the drive to the next closest emergency room.
 The address card's own "If it closed, your next closest" line comes from the door routes, not the shading, so only
 the shading's own source row and the layer list are checked here."""
 import json

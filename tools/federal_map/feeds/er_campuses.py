@@ -30,13 +30,29 @@ from pathlib import Path
 _TOOLS = str(Path(__file__).resolve().parents[2])
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
-from sc_data import paths  # noqa: E402
+from sc_data import paths, state  # noqa: E402
 
 DPH = paths.HOSPITAL_RAW / "scdph_licensed_hospitals_arcgis.json"
 DPH_URL = "https://services5.arcgis.com/G4BLIH7rTQoIjCFv/arcgis/rest/services/Health_Facilities/FeatureServer/0"
+# The licensed-hospital layer's field names, by what read_dph() calls them. Another state's layer names them
+# differently: point each value at that layer's field (inputs/README.md, "Licensed hospital layer").
+DPH_FIELDS = {"license": "LICENSE_NBR", "name": "LF_NAME", "street": "LF_STREET_ADDR1", "city": "LF_STREET_CITY",
+              "county": "LF_STREET_COUNTY", "general_beds": "HSP_NBR_GENERAL_BEDS",
+              "trauma": "HSP_TRAUMA_CENTER_IND",  # "Y" marks a trauma center
+              "licensee": "LE_NAME"}
 OSM = paths.RAW_ROOT / "er-campuses-2026-11-29" / "osm_overpass_sc_hospitals_emergency.json"
 OSM_URL = "https://overpass-api.de/api/interpreter"
 OSM_MAX_M = 300
+
+
+def osm_query():
+    """The Overpass query whose answer is the OSM file above: every hospital-like feature in the state's box (ways and
+    relations at their center, with tags). Send it once, by POST (data=<this text>) to OSM_URL with a User-Agent that
+    names your application, and save the answer as OSM; the box is `bounds` in config/state.json."""
+    b = state.BOUNDS
+    return ('[out:json][timeout:90][bbox:%s,%s,%s,%s];(nwr["amenity"="hospital"];nwr["healthcare"="hospital"];'
+            'nwr["emergency"="yes"]["healthcare"];nwr["healthcare"="emergency"];);out center tags;'
+            % (b["south"], b["west"], b["north"], b["east"]))
 
 
 class CampusError(ValueError):
@@ -50,21 +66,22 @@ def read_dph(path=DPH):
     if 4326 not in (sr.get("wkid"), sr.get("latestWkid")):
         raise CampusError(f"the state list's points are not longitude/latitude (spatial reference {sr})")
     out, seen = [], set()
+    fd = DPH_FIELDS
     for f in data["features"]:
         a = f["attributes"]
-        lic = a["LICENSE_NBR"]
+        lic = a[fd["license"]]
         if lic in seen:
             raise CampusError(f"license {lic} appears twice in the state list")
         seen.add(lic)
         g = f.get("geometry") or {}
         if g.get("x") is None or g.get("y") is None:
             raise CampusError(f"license {lic} has no point in the state list")
-        # the point is the feature's geometry: the X and Y attributes are typed in and one (HTL-0739) is in state plane
-        # feet, not degrees; the master CSV's coordinates were taken from the geometry too
-        out.append({"license": lic, "name": a["LF_NAME"], "street": a.get("LF_STREET_ADDR1"),
-                    "city": a.get("LF_STREET_CITY"), "county": a.get("LF_STREET_COUNTY"),
-                    "lon": float(g["x"]), "lat": float(g["y"]),"general_beds": a.get("HSP_NBR_GENERAL_BEDS") or 0,
-                    "trauma": a.get("HSP_TRAUMA_CENTER_IND") == "Y", "licensee": a.get("LE_NAME")})
+        # the point is the feature's geometry: a layer's typed-in X and Y attributes can be in state plane feet, not
+        # degrees (one row of this state's layer is); the master CSV's coordinates are taken from the geometry too
+        out.append({"license": lic, "name": a[fd["name"]], "street": a.get(fd["street"]),
+                    "city": a.get(fd["city"]), "county": a.get(fd["county"]),
+                    "lon": float(g["x"]), "lat": float(g["y"]), "general_beds": a.get(fd["general_beds"]) or 0,
+                    "trauma": a.get(fd["trauma"]) == "Y", "licensee": a.get(fd["licensee"])})
     return out
 
 
@@ -191,7 +208,13 @@ TRACT_LOOKUP = paths.HOSPITAL_RAW / "census_tract_lookup_scdph_points.json"
 
 
 def read_tracts(path=TRACT_LOOKUP):
-    """{license: 2020 census tract} from the saved Census geocoder answers for each state point."""
+    """{license: 2020 census tract} from the saved Census geocoder answers for each state point.
+
+    The file is made by one request per licensed point to
+    https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x=<lon>&y=<lat>&benchmark=Public_AR_Current
+    &vintage=Census2020_Current&layers=Census%20Tracts&format=json (no address geocoding), the raw answers saved
+    whole in one JSON object keyed by license number: {"<license>": <the answer>, ...}. A point with no tract can
+    carry {"error": "..."} and is skipped here; add_tracts then stops on it."""
     out = {}
     for lic, ans in json.loads(Path(path).read_text(encoding="utf-8")).items():
         t = ((ans.get("result") or {}).get("geographies") or {}).get("Census Tracts") or []

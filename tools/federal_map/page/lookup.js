@@ -459,7 +459,7 @@
   });
   const MESSAGES = {
     no_match: 'We could not find that address. Check the street and city, or tap the map where you live.',
-    outside_sc: 'This map covers South Carolina. That address is in another state.',
+    outside_sc: 'This map covers ' + HM.STATE.name + '. That address is in another state.',
     no_tract: 'We could not place that spot in a census neighborhood. Tap the map where you live instead.',
     timeout: 'The address service did not answer. Tap the map where you live instead.',
     route: 'A rural route or post office box cannot be placed on the map. Type the street address of the house, ' +
@@ -552,11 +552,11 @@
     clearChoices();
     const p = HM.parseQuery($('q').value);
     if (p.kind === 'empty') { status(MESSAGES.empty); return; }
-    if (p.state && p.state !== 'SC' && p.kind !== 'address' && p.kind !== 'route') { clearForSearch(); status(MESSAGES.outside_sc); return; }
+    if (p.state && p.state !== HM.STATE.postal && p.kind !== 'address' && p.kind !== 'route') { clearForSearch(); status(MESSAGES.outside_sc); return; }
     status('Looking up the address…');
     P.ready.then(() => {
       if (p.kind === 'zip') {
-        if (!p.zip.startsWith('29')) { clearForSearch(); status(MESSAGES.outside_sc); return; }
+        if (!HM.STATE.zip_prefixes.some((z) => p.zip.startsWith(z))) { clearForSearch(); status(MESSAGES.outside_sc); return; }
         const z = P.places && P.places.zips[p.zip];
         if (!z) { clearForSearch(); status(MESSAGES.no_match); return; }
         return openPlace({ label: 'ZIP code ' + p.zip, lat: z[0], lon: z[1] });

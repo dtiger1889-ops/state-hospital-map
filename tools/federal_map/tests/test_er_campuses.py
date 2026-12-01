@@ -16,11 +16,11 @@ import hospitals as H  # noqa: E402
 from sc_data import hospitals as loader  # noqa: E402
 
 ROOT = FM.parents[1]
-REVIEW = ROOT / "audits" / "map-truth-review-2026-11-29.md"
-REVIEW_RAW = E.paths.RAW_ROOT / "map-truth-review-2026-11-29"
+REVIEW_RAW = E.paths.RAW_ROOT / "map-truth-review-2026-11-29"  # the outside review's saved router answers
 DATA = FM / "page" / "data"
 
-# The review's 10 (name as the review writes it, the state license, the town, the county's FIPS code).
+# The South Carolina answer key from an outside truth review: ten emergency rooms the Medicare-only list lacked (name as
+# the review wrote it, the state license, the town, the county's FIPS code). Replace it with your state's.
 MISSING_10 = [
     ("MUSC Health Orangeburg", "HTL-0971", "Orangeburg", "45075"),
     ("Summerville Medical Center", "HTL-0780", "Summerville", "45035"),
@@ -50,14 +50,6 @@ NOT_ER = {
 @pytest.fixture(scope="module")
 def page_hospitals():
     return {f["properties"]["id"]: f for f in json.loads((DATA / "hospitals.geojson").read_text(encoding="utf-8"))["features"]}
-
-
-@pytest.mark.skipif(not REVIEW.exists(), reason="the review's write-up is not shipped; the answer key below is its list")
-def test_answer_key_is_the_reviews():
-    text = REVIEW.read_text(encoding="utf-8")
-    for short in ("Orangeburg", "Summerville", "Seacoast", "Carolina Forest", "Fort Mill", "Northeast", "Mary Black",
-                  "Eastside", "Parkridge", "Easley"):
-        assert short in text, short
 
 
 @pytest.mark.parametrize("name,lic,town,county", MISSING_10)

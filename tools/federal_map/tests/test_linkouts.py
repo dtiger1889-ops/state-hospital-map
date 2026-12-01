@@ -49,6 +49,17 @@ def test_every_existing_map_is_linked():
     assert [u for u in NEEDED if u not in urls] == []
 
 
+BUILD_YOURS = "https://github.com/dtiger1889-ops/state-hospital-map"
+
+
+def test_the_build_it_for_your_state_repo_is_linked_with_its_label_and_a_reason():
+    rows = [o for o in json.loads((PAGE / "config" / "links.json").read_text(encoding="utf-8"))["outbound"]
+            if o["url"] == BUILD_YOURS]
+    assert len(rows) == 1, "exactly one entry points at the build-your-state repo"
+    assert rows[0]["label"] == "Build this map for your state (code and guide)"
+    assert rows[0]["why"].strip()
+
+
 def test_related_maps_start_closed():
     # the Layers panel must not open with this section expanded; the section is its own heading in the menu, closed
     # until tapped

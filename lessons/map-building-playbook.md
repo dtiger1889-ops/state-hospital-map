@@ -11,7 +11,7 @@ new state.
    affairs office (rfa.sc.gov in South Carolina) already publishes detailed maps, so this one points to them instead
    of rebuilding them. Every layer names its maintained public source in `tools/federal_map/config/reuse.json`, and
    `check_layers.py --reuse` fails a layer that has none.
-   Linking to them does not mean keeping the link list open on screen. An audit read the note that way and the list
+   Linking to them does not mean keeping the link list open on screen. A reviewer read the note that way and the list
    opened expanded on every visit, which was rejected on sight. It is now a closed section, "Related maps and
    sources". Read a note for what it asks, not for the most literal rule you can pull out of it.
 2. Never cut or narrow something the person you are building for asked for unless they say so in their own words.
@@ -125,18 +125,57 @@ new state.
 
 ## 8. Taking this to another state or another kind of map
 
-Swap these state-specific pieces. Everything else is generic and driven by config (`config/layers.json` lists the
-layers, and `app.js` names none of them):
-1. Boundaries: Census TIGERweb counties and congressional districts for the state (`feeds/boundaries.py`).
-2. Facilities: the CMS list plus the state's licensed-facility list, with the count checked against the state's own
+This is the one full swap list, and the README points here. Work through it in order. Everything not named is generic
+and driven by config (`config/layers.json` lists the layers, and `app.js` names none of them). Paths are under
+`tools/federal_map/` unless they start with `tools/` or `inputs/`.
+
+The state's own values:
+1. `config/state.json`: the state's name, postal code, FIPS code, neighbor states, 2020 population, the published
+   over 30 minute figure (or null when there is none), ZIP prefixes, the two digit Medicare number prefix, the
+   state's bounding box, the road query box with its margin, and the Overpass area code. Every feed reads it through
+   `tools/sc_data/state.py`, and the latitude behind the area and distance constants is the middle of its bounds.
+2. The STATE block at the top of `page/logic.js` is the page's copy of the same values. Edit both. A test in
+   `tests/js/test_logic.mjs` fails when they differ.
+
+Inputs no script fetches. `inputs/README.md` gives each one's columns and where South Carolina's came from:
+3. The hospital master CSV (`inputs/hospital_master_template.csv` is its header row).
+4. The licensed hospital layer, with its field names in `DPH_FIELDS` in `feeds/er_campuses.py`, the census tract of each
+   licensed point, and the OpenStreetMap emergency room answer (`er_campuses.osm_query()` is the query).
+5. The cost report rows for beds (`feeds/beds.py`) and `hospital_amounts.csv` (`feeds/scenarios.py`). Without the
+   second, the scenarios build with nothing compared.
+
+Pulled by the feeds from the state values:
+6. Boundaries: Census TIGERweb counties and congressional districts (`feeds/boundaries.py`).
+7. Facilities: the CMS list plus the state's licensed-facility list, with the count checked against the state's own
    number.
-3. Border facilities in neighboring states that are someone's nearest (they count for drive times).
-4. Drive times: router replies to each facility's geocoded door, cached, with the raw replies kept.
-5. Tracts: population, population center and inside points (`feeds/inside_points.py`).
-6. Address search: the state assumed when none is typed, and that state's Census Gazetteer places.
-7. Link-outs: the state's own map sites (the equivalent of rfa.sc.gov) in `config/links.json`.
-8. Representatives: `config/representatives.json` from the state's certified election results.
-9. Page copy that names South Carolina. The phone and desktop probe sizes stay as they are.
+8. Border facilities in the neighbor states that are someone's nearest (`feeds/pull_access.py`). They count for drive
+   times.
+9. Drive times: router replies to each facility's geocoded door, cached, with the raw replies kept
+   (`feeds/pull_door_times.py`). The road model for the shading is `feeds/pull_roads.py` then `feeds/roads.py --draw`,
+   and `feeds/drive_model.json` holds its speeds. Its optional `posted_limit` profile falls back to South Carolina's
+   speed law defaults for untagged roads, so replace those if you use it.
+10. Tracts: population, population center and inside points (`feeds/inside_points.py`).
+11. Address search: the page assumes the STATE block's state when none is typed, and `feeds/places.py` builds the
+    state's Census Gazetteer places.
+
+Written by hand for the state:
+12. `config/scenarios_src.json`: the what-if scenarios (a law's payment limits, a published list of at-risk
+    hospitals), each with its sources.
+13. `feeds/trauma.py` and `config/trauma_crosswalk.json`: the state's published trauma center list (its address is in
+    the script) and which licensed campus each listed name means.
+14. `page/config/map.json`: the map's center, zoom, bounds, attribution and base map style.
+15. `page/config/links.json` (the state's own map sites, the equivalent of rfa.sc.gov) and
+    `page/config/representatives.json` (from the state's certified election results).
+16. Page copy that names South Carolina: the title in `page/index.html`, the descriptions in `site/head.html`, the
+    rural emergency hospital text, its Act 181 label and link, and the trauma source line in
+    `page/config/explainers.json`, and `sankey_label` in `links.json`. The STATE block already supplies the state's name
+    to the address messages and the card text.
+17. Empty or replace these South Carolina only configs: the funding chart address (`sankey`) in `links.json` (empty
+    it and the chart button and link stay off), `config/er_overrides.json`, `config/display_names.json`,
+    `config/trauma_crosswalk.json`, `config/reuse.json`, and the four name tables in `tools/sc_data/names.py`.
+18. The answer keys are South Carolina's. The tests, the fixtures under `tests/fixtures/` and the probe's addresses and
+    hospital numbers get replaced with your state's own, checked against sources outside the code. They are not
+    fixed values to keep. The phone and desktop probe sizes stay as they are.
 
 A new kind of layer passes these gates before it is called done:
 1. It names a maintained public source (`config/reuse.json`, checked by `check_layers.py --reuse`).

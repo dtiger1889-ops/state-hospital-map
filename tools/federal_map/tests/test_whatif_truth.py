@@ -126,7 +126,7 @@ def sc_doors(ranked):
 
 
 def scenario_sets():
-    """Each scenario's hospitals at each of its stops (feeds/scenarios.py, step 4)."""
+    """Each scenario's hospitals at each of its stops (feeds/scenarios.py)."""
     try:
         import scenarios
     except ImportError:

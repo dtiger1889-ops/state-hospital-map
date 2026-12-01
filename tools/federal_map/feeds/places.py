@@ -1,4 +1,4 @@
-"""Build page/data/places.json: South Carolina towns, counties and ZIP codes with a point inside each.
+"""Build page/data/places.json: the state's towns, counties and ZIP codes with a point inside each.
 
 The address search uses it for a town name or ZIP code typed alone, which the Census Geocoder cannot place.
 Input: the Census Bureau's 2026 Gazetteer files (places, counties, ZIP Code Tabulation Areas), kept with the
@@ -16,7 +16,7 @@ from pathlib import Path
 _TOOLS = str(Path(__file__).resolve().parents[2])
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
-from sc_data import paths  # noqa: E402
+from sc_data import paths, state  # noqa: E402
 
 ROOT = paths.ROOT
 BULK = paths.BULK / "gazetteer_2026"
@@ -49,9 +49,9 @@ def pt(r):
 
 
 def build():
-    places = sorted({(SUFFIX.sub("", r["NAME"]), *pt(r)) for r in rows("place") if r["USPS"] == "SC"})
-    counties = sorted((r["NAME"].replace(" County", ""), *pt(r)) for r in rows("counties") if r["USPS"] == "SC")
-    zips = {r["GEOID"]: pt(r) for r in rows("zcta") if r["GEOID"].startswith("29")}
+    places = sorted({(SUFFIX.sub("", r["NAME"]), *pt(r)) for r in rows("place") if r["USPS"] == state.POSTAL})
+    counties = sorted((r["NAME"].replace(" County", ""), *pt(r)) for r in rows("counties") if r["USPS"] == state.POSTAL)
+    zips = {r["GEOID"]: pt(r) for r in rows("zcta") if r["GEOID"].startswith(state.ZIP_PREFIXES)}
     return {"places": [list(p) for p in places], "counties": [list(c) for c in counties], "zips": zips}
 
 
