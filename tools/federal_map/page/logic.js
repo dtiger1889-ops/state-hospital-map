@@ -1,7 +1,7 @@
 // The hospital map's rules as plain functions: no page, no network.
 (function () {
   const HM = {};
-  // The state this map is built for: the page's copy of tools/federal_map/config/state.json (a test keeps the two
+  // The state this map is built for: the page's copy of the feeds' state.json (a test keeps the two
   // equal). Replace the values here and there to build another state; the feeds read the file, the page reads this.
   const STATE = { name: 'South Carolina', postal: 'SC', fips: '45', zip_prefixes: ['29'],
     neighbors: { NC: 'North Carolina', GA: 'Georgia' } };
