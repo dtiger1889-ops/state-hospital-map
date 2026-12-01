@@ -13,7 +13,8 @@ folder beside it, KEEP_OUT, follows):
                                and mackforge.dev's own header with its main navigation and share menu (the shared
                                tools/sc_data/site_nav/nav.html, its links pointed one folder up) at <!--SITE_NAV-->, with
                                site/site.css, site-nav.css, site-nav.js and the Funding chart's share.js beside the page
-  sc/assets/preview.png        the link preview image (site/preview.png, made by make_site_preview.py)
+  sc/assets/preview.png        the link preview image (site/preview.png, made by make_site_preview.py; without it the build
+                               still runs, prints a note and leaves this file out)
   assets/icons/sc-palmetto.svg the shared icon, which the site header links to
 A missing site piece or marker stops the build before anything is written. Then it searches every text file under build/site/
 for a local path, a local, home-network or tailnet address, or a build note (a drive or network share path, `archive/`,
@@ -49,7 +50,7 @@ NAV_MARKER = "<!--SITE_NAV-->"
 NAV_ROOT = "../"  # sc/ is one folder below the site root
 NAV_CURRENT = ' aria-current="page"'  # the header's South Carolina icon links to this page
 MARKERS = {"<!--SITE_HEAD-->": "head.html"}
-SITE_PIECES = ("head.html", "site.css", "preview.png")
+SITE_PIECES = ("head.html", "site.css")  # required; site/preview.png is optional (see preview_missing)
 SITE_REPO = paths.SITE_DIR  # None unless local_paths.json or MAP_SITE_DIR names a static-site clone
 SITE_PAGE = state.POSTAL.lower()  # the map's folder on the site: the state's postal code ("sc" for South Carolina)
 KEEP_OUT = (SITE_PAGE + "/funding/",)  # the clone's folders this build never writes or lists
@@ -188,12 +189,24 @@ def build(out=OUT,page=PAGE, icon=ICON, template=SITE_TEMPLATE, share_js=SHARE_J
     for name in NAV_PIECES[1:]:
         shutil.copy2(nav_dir / name, dest / name)
     (dest / "assets").mkdir(exist_ok=True)
-    shutil.copy2(template / "preview.png", dest / "assets" / "preview.png")
+    if preview_missing(template) is None:
+        shutil.copy2(template / "preview.png", dest / "assets" / "preview.png")
     if has_icon:
         (out / "assets" / "icons").mkdir(parents=True, exist_ok=True)
         shutil.copy2(icon, out / "assets" / "icons" / icon.name)
     stamp_assets(dest)
     return local_path_hits(out), [e.get("id") for e in dropped], gone
+
+
+def preview_missing(template):
+    """The note to print when the link preview image (site/preview.png) is absent or empty, else None. The build still runs
+    without it; the copy then has no assets/preview.png, so a shared link shows no picture until one is made."""
+    png = Path(template) / "preview.png"
+    if png.is_file() and png.stat().st_size > 0:
+        return None
+    return (f"no link preview image at {png}: the copy has no assets/preview.png, so a shared link shows no picture. Make one "
+            "with tools/federal_map/make_site_preview.py (needs the camoufox package and the map served locally, see its "
+            "docstring), or point og:image and twitter:image in site/head.html at a picture you host")
 
 
 def icon_missing(icon):
@@ -259,9 +272,9 @@ def main(argv=None):
         return 1
     print(f"wrote build/site/{SITE_PAGE}; no local path or build note found; entries dropped {len(dropped)}"
           + (f" ({', '.join(map(str, dropped))}; files dropped: {', '.join(gone) or 'none'})" if dropped else ""))
-    note = icon_missing(a.icon)
-    if note:
-        print(f"build_site: note: {note}")
+    for note in (icon_missing(a.icon), preview_missing(a.template)):
+        if note:
+            print(f"build_site: note: {note}")
     if not a.no_copy and not a.site_dir:
         print("build_site: no site clone given (--site-dir, or site_dir in tools/sc_data/local_paths.json): built "
               "build/site/ only; copy it to your host")

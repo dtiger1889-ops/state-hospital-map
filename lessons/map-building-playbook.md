@@ -165,12 +165,20 @@ Written by hand for the state:
     hospitals), each with its sources.
 13. `feeds/trauma.py` and `config/trauma_crosswalk.json`: the state's published trauma center list (its address is in
     the script) and which licensed campus each listed name means. The saved page and the headings `read_list` expects
-    are described in `inputs/README.md`; with no saved page the build skips trauma marks.
+    are described in `inputs/README.md`. A state with no published list saves no page and sets `trauma_list` to `{}`
+    in `config/state_sources.json`: the build skips trauma marks, and the page (which reads the built data, where no
+    hospital has a level) then shows no trauma line, no trauma source and no trauma paragraph, with no edit to
+    `explainers.json`. A state with a list replaces the `trauma` entry's source names and links there.
 14. `page/config/map.json`: the map's center, zoom, bounds, attribution and base map style.
 15. `page/config/links.json` (the state's own map sites, the equivalent of rfa.sc.gov) and
     `page/config/representatives.json` (from the state's certified election results). A state with one representative
     (an at-large seat: the Census numbers it district 00, which the page reads as 0) keys `members` by `"0"`, and the
-    page says "the at-large congressional district" instead of a district number.
+    page says "the at-large congressional district" instead of a district number; the map's click popup already says
+    "District: At-large seat" for 0 (`popup_values` on the `districts-area` entry in `config/layers.json`), so a
+    one-seat state edits nothing there. `links.json` also holds `district_lookup`, the state's own page that looks up
+    every voting district for an address (the card's "More information on your voting district" link; South
+    Carolina's is RFA's): replace it, or set it to `""` and the card shows no link. Replace the same address in the
+    `outbound` list beside it.
 16. Page copy that names South Carolina: the title in `page/index.html`, the descriptions in `site/head.html`, the
     rural emergency hospital text, its Act 181 label and link, and the trauma source line in
     `page/config/explainers.json`, and `sankey_label` in `links.json`. `site/head.html` also holds the page's canonical
@@ -178,9 +186,13 @@ Written by hand for the state:
     (`sc-palmetto.svg`): point them at your own site. `build_site.py` takes the site folder (`sc/`) from the postal
     code in `state.json` and keeps `<folder>/funding/` out of its copy. The STATE block's `name` and `demonym` already
     supply the state's name to the address messages and its people to the card text ("7 in 10 South Carolinians"),
-    so those need no edit.
+    so those need no edit. `site/preview.png` is a screenshot of the South Carolina map, and `build_site.py` copies it to
+    `<folder>/assets/preview.png`: remake it with `tools/federal_map/make_site_preview.py` (it needs the `camoufox`
+    package and your map served locally, `python -m http.server 8803 --bind 127.0.0.1 --directory
+    tools/federal_map/page`), or delete `site/preview.png` before building (the build prints a note and leaves the
+    picture out). Never ship South Carolina's picture under another state's name.
 17. Empty or replace these South Carolina only configs: the funding chart address (`sankey`) in `links.json` (empty
-    it and the chart button and link stay off), `config/er_overrides.json`, `config/display_names.json`,
+    it and the chart button and both "where its money comes from" links stay off), `config/er_overrides.json`, `config/display_names.json`,
     `config/trauma_crosswalk.json`, `config/reuse.json`, and the four name tables in `tools/sc_data/names.py`.
     `config/state_sources.json` holds the state's licensed list name and link (on campus cards), its trauma list row
     and the what-if papers; replace each entry.

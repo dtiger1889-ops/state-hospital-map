@@ -115,9 +115,9 @@ def test_a_missing_marker_or_piece_stops_the_build_and_writes_nothing(tmp_path, 
     assert bs.main(["--target", "site", "--no-copy", "--out", str(out), "--page", str(page)] + args(kw)) == 1
     assert "no <!--SITE_HEAD--> marker" in capsys.readouterr().out and not out.exists()
     page2, kw2 = make_page(tmp_path / "b")
-    (kw2["template"] / "preview.png").unlink()
+    (kw2["template"] / "site.css").unlink()
     assert bs.main(["--target", "site", "--no-copy", "--out", str(out), "--page", str(page2)] + args(kw2)) == 1
-    assert "site piece preview.png missing" in capsys.readouterr().out and not out.exists()
+    assert "site piece site.css missing" in capsys.readouterr().out and not out.exists()
     page3, kw3 = make_page(tmp_path / "c", html="<html><head><!--SITE_HEAD--></head><body></body></html>")
     assert bs.main(["--target", "site", "--no-copy", "--out", str(out), "--page", str(page3)] + args(kw3)) == 1
     assert "no <!--SITE_NAV--> marker" in capsys.readouterr().out and not out.exists()
@@ -195,6 +195,26 @@ def test_builds_without_the_site_icon_and_says_how_to_supply_one(tmp_path, capsy
     assert rc == 0 and "no site icon" in text and "--icon <your.svg>" in text
     assert (out / "sc" / "index.html").is_file()
     assert not (out / "assets" / "icons").exists()
+
+
+def test_builds_without_the_link_preview_image_and_says_how_to_make_one(tmp_path, capsys):
+    page, kw = make_page(tmp_path)
+    (kw["template"] / "preview.png").unlink()
+    out = tmp_path / "site"
+    rc = bs.main(["--target", "site", "--no-copy", "--out", str(out), "--page", str(page)] + args(kw))
+    text = capsys.readouterr().out
+    assert rc == 0 and "no link preview image" in text and "make_site_preview.py" in text
+    assert (out / "sc" / "index.html").is_file()
+    assert not (out / "sc" / "assets" / "preview.png").exists()
+    # an empty file counts as absent, and a real one is copied with no note (negative)
+    (kw["template"] / "preview.png").write_bytes(b"")
+    assert bs.preview_missing(kw["template"]) is not None
+    (kw["template"] / "preview.png").write_bytes(b"png")
+    assert bs.preview_missing(kw["template"]) is None
+    out2 = tmp_path / "site2"
+    assert bs.main(["--target", "site", "--no-copy", "--out", str(out2), "--page", str(page)] + args(kw)) == 0
+    assert "no link preview image" not in capsys.readouterr().out
+    assert (out2 / "sc" / "assets" / "preview.png").read_bytes() == b"png"
 
 
 def test_with_no_site_clone_given_it_builds_only(tmp_path, capsys, monkeypatch):

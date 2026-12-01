@@ -72,6 +72,15 @@
     ? (inSentence ? 'the at-large congressional district' : 'At-large congressional district')
     : 'Congressional District ' + cd);
 
+  // One line of a map popup (app.js): "Label: value". A layer entry in config/layers.json may carry "popup_values"
+  // {property: {value: words}} to say a value in words, e.g. {"cd": {"0": "At-large seat"}} so an at-large state's
+  // district 0 reads "District: At-large seat" and not "District: 0".
+  HM.popupLine = (layer, key, props) => {
+    const v = props[key];
+    const said = ((layer.popup_values || {})[key] || {})[String(v)];
+    return layer.popup[key] + ': ' + (said != null ? said : v);
+  };
+
   // ---- casual address input: what people actually type into the search box ----
   // No state means the map's state (STATE above); a town the Census does not use for that street is dropped and retried;
   // a town or ZIP code alone is placed from the Census Gazetteer list (data/places.json), with no request.
@@ -361,11 +370,17 @@
 
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+  // The trauma explainer when this build used a state trauma list, else null (then the page shows no trauma line, no
+  // trauma source and no trauma paragraph). A list was used when config/explainers.json has a "trauma" entry with
+  // "levels" AND at least one hospital in the built data carries a trauma_level (the hospital build writes none when
+  // no list was saved). sc: id -> hospital properties.
+  HM.traumaExplainer = (ex, sc) => (ex && ex.levels && Object.values(sc || {}).some((h) => h && h.trauma_level) ? ex : null);
+
   // An emergency room's trauma level in plain words: trauma_level / trauma_pediatric come from the
   // state's published trauma center list; ex is config/explainers.json "trauma". A hospital the
   // list does not name is an emergency room that is not a designated trauma center. No ex, or not an ER: no lines.
   HM.traumaLines = (h, ex) => {
-    if (!ex || !h || h.er === false) return [];
+    if (!ex || !ex.levels || !h || h.er === false) return [];
     const lines = [h.trauma_level ? ex.levels[h.trauma_level] : ex.none];
     if (h.trauma_pediatric) lines.push(ex.pediatric[h.trauma_pediatric]);
     return lines.filter(Boolean);
@@ -378,8 +393,13 @@
     return t.match(/\d+(\.\d+)?\s*(more\s+)?minutes?/gi) || [];
   };
 
-  HM.fundingLink = (p, links) => (p.in_sankey && links.sankey_deep_link
+  // The funding chart's address for a hospital; '' when the state has no chart (links.json "sankey" empty), and then
+  // no money link is drawn anywhere.
+  HM.fundingLink = (p, links) => (!links.sankey ? '' : p.in_sankey && links.sankey_deep_link
     ? links.sankey + '?id=' + encodeURIComponent(p.id).replace('%3A', ':') : links.sankey);
+
+  // The voting-district lookup page (links.json "district_lookup"); '' when the state has none, and then no link is drawn.
+  HM.districtLink = (links) => (links && links.district_lookup) || '';
 
   // Margin as cents kept or lost on each dollar.
   HM.cents = (m) => {

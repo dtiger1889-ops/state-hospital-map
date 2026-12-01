@@ -17,7 +17,8 @@
     "paint": { "fill-color": "#000000", "fill-opacity": 0.01 },
     "visible": true,
     "toggle": false,
-    "popup": { "cd": "District" }
+    "popup": { "cd": "District" },
+    "popup_values": { "cd": { "0": "At-large seat" } }
   },
   {
     "id": "drive-areas",

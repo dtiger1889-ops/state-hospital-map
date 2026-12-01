@@ -47,6 +47,8 @@
     P.border = index(border);
     P.view = Object.assign({}, VIEW_DEFAULTS, view);
     P.explainers = explainers;
+    // the trauma explainer, or null when this build used no state trauma list (then no trauma text shows anywhere)
+    P.trauma = HM.traumaExplainer(explainers.trauma, P.sc);
     P.links = links;
     P.sources = sources;
     return P;
@@ -368,13 +370,17 @@
       if (b.directions) {
         d.appendChild(P.link('Directions', P.links.directions + b.directions.lat + ',' + b.directions.lon, 'action'));
       }
-      if (b.key === 'district') {
+      // the state's own district lookup page (links.json "district_lookup"); empty: no link
+      if (b.key === 'district' && HM.districtLink(P.links)) {
         const row = P.el('p', 'links');
-        row.append(P.link('More information on your voting district', P.outbound('rfa.maps.arcgis.com')));
+        row.append(P.link('More information on your voting district', HM.districtLink(P.links)));
         d.appendChild(row);
       }
       if (b.chips && b.chips.length && P.chips) d.appendChild(P.chips(b.hospital));
-      if (b.hospital) d.appendChild(P.link('See where its money comes from', HM.fundingLink(b.hospital, P.links), 'action'));
+      // no funding chart for this state (links.json "sankey" empty): no money link
+      if (b.hospital && HM.fundingLink(b.hospital, P.links)) {
+        d.appendChild(P.link('See where its money comes from', HM.fundingLink(b.hospital, P.links), 'action'));
+      }
       if (b.src) d.appendChild(P.src(b.src, b.src_url));
       if (b.trauma_src) d.appendChild(P.src(b.trauma_src.text, b.trauma_src.url));
       frag.appendChild(d);
@@ -382,7 +388,6 @@
     frag.appendChild(P.el('p', 'foot', PRIVACY));
     return frag;
   };
-  P.outbound = (host) => (P.links.outbound.find((o) => o.url.includes(host)) || { url: '#' }).url;
 
   // Build and show the lookup card for a place from the geocoder (or the nearest tract center).
   // after: a second note placed just below the drive time (the card's opening-height end), so a phone's card opens
@@ -391,7 +396,7 @@
     const tract = P.tracts[g.tract] || null;
     P.lookupTract = g.tract || null; // the open card's neighborhood (the probe checks the what-if block against it)
     const blocks = HM.lookupCard(tract, P.sc, P.border, P.view.time_display, { cd: g.cd, county: g.county, reps: P.reps },
-      P.explainers.trauma);
+      P.trauma);
     const node = P.el('div', 'lookup');
     if (note) node.appendChild(P.el('p', 'note', note));
     if (!tract) node.appendChild(P.el('p', 'note', 'We have no drive-time data for this spot.'));

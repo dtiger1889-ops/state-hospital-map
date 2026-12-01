@@ -2,6 +2,7 @@
 // Pattern from the MapLibre examples: "Display a map", "Add a GeoJSON polygon", "Show and hide layers".
 // Entry keys: id, title, file, type, paint, visible; optional toggle:false (no checkbox), popup:{property:label},
 // filter (a MapLibre filter expression), layout (MapLibre layout properties), minzoom,
+// popup_values ({property: {value: words}}: a popup says the words for that value, e.g. {"cd": {"0": "At-large seat"}}),
 // card (a name: a tap on the layer fires 'layer-card' instead of a popup),
 // legend (a list of items drawn under the entry's checkbox: {color, label, ring?, hollow?, radius?, stroke?} (radius and
 // stroke as the layer's circle-radius and circle-stroke-width draw it), {color, area: true, label} (a shaded area),
@@ -245,9 +246,9 @@ Promise.all([
           return;
         }
         const box = document.createElement('div');
-        Object.entries(l.popup).forEach(([key, name]) => {
+        Object.keys(l.popup).forEach((key) => {
           const d = document.createElement('div');
-          d.textContent = name + ': ' + hit.properties[key];
+          d.textContent = HM.popupLine(l, key, hit.properties);
           box.appendChild(d);
         });
         const at = hit.geometry && hit.geometry.type === 'Point' ? hit.geometry.coordinates : e.lngLat;
@@ -260,9 +261,9 @@ Promise.all([
       popupLayers.filter(l => !tappable.includes(l)).forEach(l => {
         const f = map.queryRenderedFeatures(e.point, { layers: [l.id] })[0];
         if (!f) return;
-        Object.entries(l.popup).forEach(([key, name]) => {
+        Object.keys(l.popup).forEach((key) => {
           const d = document.createElement('div');
-          d.textContent = name + ': ' + f.properties[key];
+          d.textContent = HM.popupLine(l, key, f.properties);
           box.appendChild(d);
         });
       });

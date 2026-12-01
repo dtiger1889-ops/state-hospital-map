@@ -6,13 +6,15 @@ window.HM_CARDS = ['hospital'];
   const P = window.HMpage;
   const $ = (id) => document.getElementById(id);
   const el = P.el;
-  const METHOD = 'The hospitals come from the state health department’s list of licensed hospitals, each placed at its ' +
+  // The method paragraph. trauma: the trauma explainer when this build used a state trauma list (P.trauma, see
+  // HM.traumaExplainer), else null, and then the paragraph says nothing about trauma centers.
+  const METHOD = (trauma) => 'The hospitals come from the state health department’s list of licensed hospitals, each placed at its ' +
     'own campus. Their money figures come from Medicare’s public files (CMS). Drive times are car routes on ' +
     'OpenStreetMap roads to each emergency room’s door, from a public route planner (routing.openstreetmap.de). ' +
-    'OpenTimes only picked which emergency rooms to time. Trauma center levels come from the state’s published ' +
+    'OpenTimes only picked which emergency rooms to time. ' + (trauma ? 'Trauma center levels come from the state’s published ' +
     'trauma center list. A hospital that is not on it is shown as an emergency room that is not a designated trauma ' +
-    'center. People are counted where they lived in the 2020 census. A hospital campus counts as an emergency room ' +
-    'here if Medicare’s hospital list says it has emergency services, if the state names it a trauma center, if ' +
+    'center. ' : '') + 'People are counted where they lived in the 2020 census. A hospital campus counts as an emergency room ' +
+    'here if Medicare’s hospital list says it has emergency services, ' + (trauma ? 'if the state names it a trauma center, ' : '') + 'if ' +
     'OpenStreetMap marks an emergency room there, or if the hospital’s own site confirms a 24-hour emergency room. ' +
     'Stand-alone emergency rooms are not shown. Hospitals across the state line count for drive times. ' +
     'The shading is the drive from each place to its nearest emergency room, traced along the roads in ' +
@@ -59,7 +61,7 @@ window.HM_CARDS = ['hospital'];
 
   // The trauma level's sources: the state's list, then what the levels mean (the page the state's list points to).
   P.traumaSrc = () => {
-    const x = P.explainers.trauma;
+    const x = P.trauma;
     const s = P.src(x.source_name, x.source_url);
     s.append('; ', P.link(x.source_name_2, x.source_url_2));
     return s;
@@ -83,7 +85,7 @@ window.HM_CARDS = ['hospital'];
     }
     // its trauma center level, from the state's published list, in the same block: the card keeps
     // at most six blocks
-    const tl = HM.traumaLines(h, P.explainers.trauma);
+    const tl = HM.traumaLines(h, P.trauma);
     if (tl.length) {
       tl.forEach((t) => b1.appendChild(el('p', 'trauma', t)));
       b1.appendChild(P.traumaSrc());
@@ -134,8 +136,12 @@ window.HM_CARDS = ['hospital'];
     }
     // (6) the money link (the what-if button is in block 1)
     const b6 = el('div', 'blk blk-actions');
-    b6.appendChild(P.link('See where this hospital’s money comes from', HM.fundingLink(h, P.links), 'action'));
-    node.appendChild(b6);
+    // no funding chart for this state (links.json "sankey" empty): no link
+    const fl = HM.fundingLink(h, P.links);
+    if (fl) {
+      b6.appendChild(P.link('See where this hospital’s money comes from', fl, 'action'));
+      node.appendChild(b6);
+    }
     const foot = el('p', 'foot', 'Source: ');
     foot.appendChild(shared ? P.link(h.source_name, h.source_url)
       : P.link('CMS hospital cost report, year ending ' + h.fy_end, h.source_url));
@@ -196,15 +202,17 @@ window.HM_CARDS = ['hospital'];
     });
 
     const src = $('sources');
-    src.appendChild(el('p', null, METHOD));
+    src.appendChild(el('p', null, METHOD(P.trauma)));
     if (P.explainers.whatif) src.appendChild(el('p', null, P.explainers.whatif.text));
     const t = P.explainers.times;
     src.appendChild(el('p', null, t.text));
     src.appendChild(P.src(t.source_name, t.source_url));
-    const tx = P.explainers.trauma;
-    src.appendChild(el('p', null, tx.title + ': ' + ['I', 'II', 'III', 'IV'].map((k) => tx.levels[k]).join(' ') +
-      ' ' + tx.none));
-    src.appendChild(P.traumaSrc());
+    const tx = P.trauma;
+    if (tx) {
+      src.appendChild(el('p', null, tx.title + ': ' + ['I', 'II', 'III', 'IV'].map((k) => tx.levels[k]).join(' ') +
+        ' ' + tx.none));
+      src.appendChild(P.traumaSrc());
+    }
     const r = P.explainers.reh;
     src.appendChild(el('p', null, r.title + ': ' + r.text));
     const rs = P.src(r.source_name.split(';')[0], r.source_url);

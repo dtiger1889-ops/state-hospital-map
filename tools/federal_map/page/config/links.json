@@ -2,6 +2,7 @@
   "sankey": "https://mackforge.dev/sc/funding",
   "sankey_label": "South Carolina hospital funding: where each hospital’s money comes from",
   "sankey_deep_link": true,
+  "district_lookup": "https://rfa.maps.arcgis.com/apps/instant/lookup/index.html?appid=689fd82b343045988251f0cbad8f1620",
   "directions": "https://www.google.com/maps/dir/?api=1&destination=",
   "outbound": [
     { "label": "Hospital service areas (SC Revenue and Fiscal Affairs)", "url": "https://rfa.sc.gov/resources/data-services/analytics-mapping", "why": "the state's own map of the areas each hospital serves" },

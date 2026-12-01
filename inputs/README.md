@@ -121,7 +121,7 @@ The reader takes every `h2` or `h3` heading that reads like `Adult Level I Traum
 
 If your state's page words these differently (a table, a PDF, other headings), change `HEADING` and `_ListParser` in `trauma.py` so `read_list()` still returns `{hospital name: {"adult": level or None, "pediatric": level or None}}`, or write that file by hand from the state's list. `config/trauma_crosswalk.json` then says which licensed campus each listed name means (names only, never levels).
 
-If no trauma list is saved at all, `hospitals.py` prints `SKIP` and no hospital shows a trauma level. A saved list the reader cannot parse is a hard stop, so a changed page never passes unnoticed.
+If no trauma list is saved at all, `hospitals.py` prints `SKIP` and no hospital shows a trauma level. The page reads that from the built data (no hospital has a level), so it also shows no trauma line, no trauma source and no trauma paragraph in the Sources panel, with no edit to `page/config/explainers.json`. Do set `trauma_list` to `{}` in `config/state_sources.json` so the Sources list names no trauma list either. A saved list the reader cannot parse is a hard stop, so a changed page never passes unnoticed.
 
 ## Scenarios and the other hand written files
 

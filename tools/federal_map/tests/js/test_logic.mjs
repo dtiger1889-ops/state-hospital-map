@@ -470,6 +470,93 @@ test("lookup card: a border emergency room gets no trauma line (the state's list
   assert.equal(b[0].trauma_src, undefined);
 });
 
+// ---- a state with no trauma list: no trauma line, no trauma source, no trauma paragraph, and nothing throws ----
+const SC_TRAUMA_DATA = { "hospital:1": { ...SC["hospital:1"], er: true, trauma_level: "II" },
+  "hospital:2": { ...SC["hospital:1"], id: "hospital:2", er: true, trauma_level: null } };
+const NO_LIST_DATA = { "hospital:1": { ...SC["hospital:1"], er: true, trauma_level: null, trauma_pediatric: null } };
+const methodText = (arg) => {
+  const m = fs.readFileSync(path.join(page, "hospital.js"), "utf8").match(/const METHOD = (.*?);\n/s);
+  return vm.runInNewContext("(" + m[1] + ")")(arg);
+};
+
+test("trauma explainer: used when a list was used (SC), null with no entry or no hospital carrying a level", () => {
+  assert.equal(HM.traumaExplainer(TRAUMA, SC_TRAUMA_DATA), TRAUMA);
+  assert.equal(HM.traumaExplainer(undefined, SC_TRAUMA_DATA), null);       // the entry deleted: no crash
+  assert.equal(HM.traumaExplainer({ title: "x" }, SC_TRAUMA_DATA), null);  // an entry without levels
+  assert.equal(HM.traumaExplainer(TRAUMA, NO_LIST_DATA), null);            // no list saved: every trauma_level empty
+  assert.equal(HM.traumaExplainer(TRAUMA, {}), null);
+  assert.equal(HM.traumaExplainer(TRAUMA, undefined), null);
+});
+
+test("no trauma list: the cards show no trauma line or source, and the method text says nothing about trauma", () => {
+  for (const ex of [HM.traumaExplainer(TRAUMA, NO_LIST_DATA), HM.traumaExplainer(undefined, SC_TRAUMA_DATA)]) {
+    assert.deepEqual(plain(HM.traumaLines({ er: true, trauma_level: null }, ex)), []);
+    assert.deepEqual(plain(HM.traumaLines({ er: true, trauma_level: "I" }, { title: "x" })), []);
+    const b = HM.lookupCard({ n1: "hospital:1", m1: 12.2, n2: null, m2: null, closer_than_pct: 40 }, NO_LIST_DATA, BORDER,
+      "minutes", PLACE, ex);
+    assert.equal(b[0].lines.length, 2);
+    assert.equal(b[0].trauma_src, undefined);
+    assert.doesNotMatch(JSON.stringify(b.map((x) => x.lines || [])), /trauma/i);
+    assert.doesNotMatch(methodText(ex), /trauma/i);
+  }
+  // negative: South Carolina's build still says it all
+  assert.match(methodText(TRAUMA), /Trauma center levels come from the state’s published trauma center list\./);
+  assert.match(methodText(TRAUMA), /if the state names it a trauma center, if OpenStreetMap marks/);
+  const b = HM.lookupCard({ n1: "hospital:1", m1: 12.2, n2: null, m2: null, closer_than_pct: 40 }, SC_TRAUMA_DATA, BORDER,
+    "minutes", PLACE, HM.traumaExplainer(TRAUMA, SC_TRAUMA_DATA));
+  assert.deepEqual(plain(b[0].lines.slice(2)), [TRAUMA.levels.II]);
+  assert.equal(b[0].trauma_src.url, TRAUMA.source_url);
+});
+
+test("trauma explainer on the real South Carolina data stays on", { skip: NEEDS_DATA }, () => {
+  const real = {};
+  read(path.join(page, "data", "hospitals.geojson")).features.forEach((f) => { real[f.properties.id] = f.properties; });
+  assert.equal(HM.traumaExplainer(TRAUMA, real), TRAUMA);
+});
+
+test("the page wires the trauma explainer through P.trauma only", () => {
+  for (const f of ["hospital.js", "lookup.js"]) {
+    const s = fs.readFileSync(path.join(page, f), "utf8");
+    assert.doesNotMatch(s, /P\.explainers\.trauma/, f + " reads the trauma entry directly");
+  }
+});
+
+// ---- the map popup: district 0 is the at-large seat ----
+test("popup line: district 0 reads as the at-large seat from layers.json; South Carolina's numbers are unchanged", () => {
+  const layer = read(path.join(page, "config", "layers.json")).find((l) => l.id === "districts-area");
+  assert.equal(HM.popupLine(layer, "cd", { cd: 0 }), "District: At-large seat");
+  assert.equal(HM.popupLine(layer, "cd", { cd: 5 }), "District: 5");
+  assert.equal(HM.popupLine(layer, "cd", { cd: 1 }), "District: 1");
+  // a layer with no popup_values says the raw value
+  assert.equal(HM.popupLine({ popup: { cd: "District" } }, "cd", { cd: 0 }), "District: 0");
+  assert.equal(HM.popupLine({ popup: { name: "Hospital" } }, "name", { name: "Alpha" }), "Hospital: Alpha");
+  const app = fs.readFileSync(path.join(page, "app.js"), "utf8");
+  assert.doesNotMatch(app, /name \+ ': '/, "app.js builds popup lines through HM.popupLine");
+});
+
+// ---- links.json: an empty funding chart or district lookup gives no link ----
+test("funding link: empty sankey gives no link; the South Carolina value still gives it", () => {
+  const sc = SC["hospital:1"];
+  assert.equal(HM.fundingLink(sc, { sankey: "", sankey_deep_link: true }), "");
+  assert.equal(HM.fundingLink({ ...sc, in_sankey: true }, { sankey: "", sankey_deep_link: true }), "");
+  assert.equal(HM.fundingLink(sc, { sankey_deep_link: true }), "");
+  const real = read(path.join(page, "config", "links.json"));
+  assert.equal(real.sankey, "https://mackforge.dev/sc/funding");
+  assert.equal(HM.fundingLink({ ...sc, in_sankey: false }, real), "https://mackforge.dev/sc/funding");
+});
+
+test("district lookup link: empty or missing key gives no link (never '#'); the South Carolina value is unchanged", () => {
+  assert.equal(HM.districtLink({ district_lookup: "" }), "");
+  assert.equal(HM.districtLink({}), "");
+  assert.equal(HM.districtLink(undefined), "");
+  const real = read(path.join(page, "config", "links.json"));
+  assert.equal(HM.districtLink(real),
+    "https://rfa.maps.arcgis.com/apps/instant/lookup/index.html?appid=689fd82b343045988251f0cbad8f1620");
+  assert.ok(real.outbound.some((o) => o.url === real.district_lookup), "the related-maps list keeps the same address");
+  const s = fs.readFileSync(path.join(page, "lookup.js"), "utf8");
+  assert.doesNotMatch(s, /rfa\.maps\.arcgis\.com|url: '#'/);
+});
+
 // ---- "What if hospitals closed?" ----
 // Three neighborhoods, doors A (0), B (1), C (2): closing A sends them to B, A and B to C, all three runs the lists out.
 const WI_RANKED = { doors: ["hospital:A", "hospital:B", "hospital:C"],

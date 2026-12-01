@@ -120,6 +120,8 @@ python -I tools/federal_map/build_site.py --target site --no-copy
 
 This writes `tools/federal_map/build/site/`. It refuses to build if any built file holds a local path, a home-network address, or a pointer to a development file. The site header and share menu are the ones from mackforge.dev (`tools/sc_data/site_nav/`), so swap them for your own site's.
 
+The link preview picture, `tools/federal_map/site/preview.png`, is a screenshot of the South Carolina map and the build copies it to `<state folder>/assets/preview.png`. For your state, remake it before you build: serve the page (`python -m http.server 8803 --bind 127.0.0.1 --directory tools/federal_map/page`), then run `python -I tools/federal_map/make_site_preview.py` (needs the `camoufox` package; it writes a 1200 by 630 image of the map). Or delete `site/preview.png`: the build then prints a note and leaves the picture out, so a shared link shows no picture.
+
 The site icon is optional. Without `tools/sc_data/icon/sc-palmetto.svg` (or `--icon <your.svg>`) the build still runs and prints how to supply one. With no `--site-dir` and no `site_dir` in `local_paths.json` it only builds, and you copy `build/site/` to your host yourself.
 
 ## Limits
