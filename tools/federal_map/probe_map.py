@@ -1037,17 +1037,21 @@ def closure_button_checks(browser, base, out, sc):
             page.wait_for_timeout(500)
             check(f"closure button {w} x {h}: negative: a label saying 'about 999 minutes farther' fails the map-and-list check",
                   not route_tie_ok(n999) and "999" in " ".join(n999["drawn"]), str(n999["drawn"]))
-        # negative: the old order (the quote line above the numbers) fails
-        page.evaluate("(() => { const b = document.querySelector('#card-body .wi'), h = b.querySelector('h2');"
-                      " const q = b.querySelector('.quote');"
-                      " window.__cl = [q, q.nextSibling]; h.after(q); })()")
-        mw(page, "window.HMpage.setSheet('peek')")
-        page.wait_for_timeout(300)
-        ns = mw(page, CLOSURE_PEEK_JS)
-        page.evaluate("(() => { const [q, qn] = window.__cl; qn.parentNode.insertBefore(q, qn); })()")
-        mw(page, "window.HMpage.setSheet('peek')")
-        check(f"closure button {w} x {h}: negative: a fixture closure card with the quote above the "
-              "numbers fails the numbers-first check", not closure_peek_ok(ns), str(ns["shown"][:3]))
+        # negative: the old order (the quote line above the numbers) fails. A build with no quote (config/quote.json is
+        # optional) has nothing to move, so the check is skipped with a note.
+        if not page.evaluate("!!document.querySelector('#card-body .wi .quote')"):
+            print(f"closure button {w} x {h}: no quote on the card (no config/quote.json): quote-order negative skipped")
+        else:
+            page.evaluate("(() => { const b = document.querySelector('#card-body .wi'), h = b.querySelector('h2');"
+                          " const q = b.querySelector('.quote');"
+                          " window.__cl = [q, q.nextSibling]; h.after(q); })()")
+            mw(page, "window.HMpage.setSheet('peek')")
+            page.wait_for_timeout(300)
+            ns = mw(page, CLOSURE_PEEK_JS)
+            page.evaluate("(() => { const [q, qn] = window.__cl; qn.parentNode.insertBefore(q, qn); })()")
+            mw(page, "window.HMpage.setSheet('peek')")
+            check(f"closure button {w} x {h}: negative: a fixture closure card with the quote above the "
+                  "numbers fails the numbers-first check", not closure_peek_ok(ns), str(ns["shown"][:3]))
         # the way back: Close leaves the map as it was, the closure drawing and the banner gone
         page.click("#card-close")
         page.wait_for_timeout(800)

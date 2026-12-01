@@ -338,13 +338,13 @@ def read_sources(research_path=None):
     rows.append({"title": "Drive times to the emergency room's door (OSRM car routes on OpenStreetMap)",
                  "publisher": "FOSSGIS e.V. (routing.openstreetmap.de)", "url": "https://routing.openstreetmap.de/about.html",
                  "data_date": "pulled 2026-11-29", "used_for": "drive times without traffic, to each emergency room's door"})
-    if _SS.get("trauma_list"):
+    if _SS.get("trauma_list"):  # no state trauma list: neither trauma row is listed
         rows.append(dict(_SS["trauma_list"]))
-    rows.append({"title": "Understanding ACS trauma center verification (Levels I-III); Level IV trauma center standards",
-                 "publisher": "American College of Surgeons",
-                 "url": "https://www.facs.org/quality-programs/trauma/quality/verification-review-and-consultation-program/about-vrc/",
-                 "data_date": "pulled 2026-11-29",
-                 "used_for": "what each trauma level means (the state's page points here for descriptions)"})
+        rows.append({"title": "Understanding ACS trauma center verification (Levels I-III); Level IV trauma center standards",
+                     "publisher": "American College of Surgeons",
+                     "url": "https://www.facs.org/quality-programs/trauma/quality/verification-review-and-consultation-program/about-vrc/",
+                     "data_date": "pulled 2026-11-29",
+                     "used_for": "what each trauma level means (the state's page points here for descriptions)"})
     rows.extend(research_rows(research_path))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import places  # the town / ZIP list the address search uses (feeds/places.py)

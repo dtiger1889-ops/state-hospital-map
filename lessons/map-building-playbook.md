@@ -96,6 +96,13 @@ new state.
    Name the actual representative ("Your U.S. representative from January 3, 2027: ...") instead of linking to a
    "find your representative" page.
 6. A closed or what-if hospital changes color only, never size, because size already means "people who rely on it".
+7. Anything true of one state is a value in a config file or the STATE block, never a word in the code: the state's
+   people ("South Carolinians"), its neighbor states, its source names, its site address. A one-seat state's district
+   is 00 (the page reads it as the at-large seat), and a state name's first two letters are not its postal code
+   (Georgia is GA). `tests/js/test_logic.mjs` runs `logic.js` with a Delaware STATE block to check this.
+8. A switch that says "empty it and it stays off" is tested at every place it is read, with the empty case and the
+   South Carolina case: the funding chart (`sankey`), the voting-district link (`district_lookup`), the trauma list
+   (no trauma line, source or Sources row without one) and the link preview picture.
 
 ## 6. Testing and the probe (`tools/federal_map/probe_map.py`)
 
@@ -189,8 +196,9 @@ Written by hand for the state:
     so those need no edit. `site/preview.png` is a screenshot of the South Carolina map, and `build_site.py` copies it to
     `<folder>/assets/preview.png`: remake it with `tools/federal_map/make_site_preview.py` (it needs the `camoufox`
     package and your map served locally, `python -m http.server 8803 --bind 127.0.0.1 --directory
-    tools/federal_map/page`), or delete `site/preview.png` before building (the build prints a note and leaves the
-    picture out). Never ship South Carolina's picture under another state's name.
+    tools/federal_map/page`), or delete `site/preview.png` AND the `og:image*` and `twitter:image` lines in
+    `site/head.html` (the file alone leaves those tags pointing at South Carolina's picture). Never ship South
+    Carolina's picture under another state's name.
 17. Empty or replace these South Carolina only configs: the funding chart address (`sankey`) in `links.json` (empty
     it and the chart button and both "where its money comes from" links stay off), `config/er_overrides.json`, `config/display_names.json`,
     `config/trauma_crosswalk.json`, `config/reuse.json`, and the four name tables in `tools/sc_data/names.py`.

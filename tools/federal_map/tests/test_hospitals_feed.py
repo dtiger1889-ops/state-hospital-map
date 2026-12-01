@@ -204,4 +204,10 @@ def test_the_states_own_source_names_come_from_the_config_file_not_the_code():
 
 def test_an_empty_trauma_list_entry_leaves_that_row_out(monkeypatch):
     monkeypatch.setitem(H._SS, "trauma_list", {})
-    assert not any("Trauma System" in r["title"] for r in H.read_sources(Path("no-such-file.md")))
+    rows = H.read_sources(Path("no-such-file.md"))
+    assert not any("Trauma System" in r["title"] or "trauma center verification" in r["title"] for r in rows)
+
+
+def test_a_state_trauma_list_keeps_both_trauma_rows():
+    titles = [r["title"] for r in H.read_sources(Path("no-such-file.md"))]  # negative: South Carolina keeps them
+    assert any("Trauma System" in t for t in titles) and any("trauma center verification" in t for t in titles)
