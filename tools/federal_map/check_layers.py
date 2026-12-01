@@ -90,7 +90,7 @@ def check_layers(layers_path, page):
             problems.append(f"{name}: file {l['file']} not found")
             continue
         props = first_props(f)
-        # an empty FeatureCollection the page fills at run time (data/whatif_empty.geojson): no property to check yet
+        # an empty FeatureCollection the page fills at run time (data/whatif_empty.geojson, written by feeds/scenarios.py): no property to check yet
         empty = f.stat().st_size < 200 and not json.loads(f.read_text(encoding="utf-8")).get("features")
         wanted = [] if empty else (list((l.get("popup") or {}).keys()) + gets(l.get("filter")) + gets(l["paint"]) + gets(l.get("layout"))
                   + [p for v in l.get("variants") or [] for p in gets(v.get("paint"))])

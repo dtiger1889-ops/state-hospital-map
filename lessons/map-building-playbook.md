@@ -130,12 +130,14 @@ and driven by config (`config/layers.json` lists the layers, and `app.js` names 
 `tools/federal_map/` unless they start with `tools/` or `inputs/`.
 
 The state's own values:
-1. `config/state.json`: the state's name, postal code, FIPS code, neighbor states, 2020 population, the published
+1. `config/state.json`: the state's name, `demonym` (its people, plural: "7 in 10 South Carolinians"), postal code, FIPS code, neighbor states, 2020 population, the published
    over 30 minute figure (or null when there is none), ZIP prefixes, the two digit Medicare number prefix, the
    state's bounding box, the road query box with its margin, and the Overpass area code. Every feed reads it through
    `tools/sc_data/state.py`, and the latitude behind the area and distance constants is the middle of its bounds.
 2. The STATE block at the top of `page/logic.js` is the page's copy of the same values. Edit both. A test in
-   `tests/js/test_logic.mjs` fails when they differ.
+   `tests/js/test_logic.mjs` fails when they differ. The page builds its address rules (the state and its neighbors by
+   name and code, the state's own route word) and its card wording from the block, so nothing else in `logic.js`
+   names the state.
 
 Inputs no script fetches. `inputs/README.md` gives each one's columns and where South Carolina's came from:
 3. The hospital master CSV (`inputs/hospital_master_template.csv` is its header row).
@@ -162,17 +164,26 @@ Written by hand for the state:
 12. `config/scenarios_src.json`: the what-if scenarios (a law's payment limits, a published list of at-risk
     hospitals), each with its sources.
 13. `feeds/trauma.py` and `config/trauma_crosswalk.json`: the state's published trauma center list (its address is in
-    the script) and which licensed campus each listed name means.
+    the script) and which licensed campus each listed name means. The saved page and the headings `read_list` expects
+    are described in `inputs/README.md`; with no saved page the build skips trauma marks.
 14. `page/config/map.json`: the map's center, zoom, bounds, attribution and base map style.
 15. `page/config/links.json` (the state's own map sites, the equivalent of rfa.sc.gov) and
-    `page/config/representatives.json` (from the state's certified election results).
+    `page/config/representatives.json` (from the state's certified election results). A state with one representative
+    (an at-large seat: the Census numbers it district 00, which the page reads as 0) keys `members` by `"0"`, and the
+    page says "the at-large congressional district" instead of a district number.
 16. Page copy that names South Carolina: the title in `page/index.html`, the descriptions in `site/head.html`, the
     rural emergency hospital text, its Act 181 label and link, and the trauma source line in
-    `page/config/explainers.json`, and `sankey_label` in `links.json`. The STATE block already supplies the state's name
-    to the address messages and the card text.
+    `page/config/explainers.json`, and `sankey_label` in `links.json`. `site/head.html` also holds the page's canonical
+    address, its `og:url` and its preview image address (all `https://mackforge.dev/sc/...`) and the icon file name
+    (`sc-palmetto.svg`): point them at your own site. `build_site.py` takes the site folder (`sc/`) from the postal
+    code in `state.json` and keeps `<folder>/funding/` out of its copy. The STATE block's `name` and `demonym` already
+    supply the state's name to the address messages and its people to the card text ("7 in 10 South Carolinians"),
+    so those need no edit.
 17. Empty or replace these South Carolina only configs: the funding chart address (`sankey`) in `links.json` (empty
     it and the chart button and link stay off), `config/er_overrides.json`, `config/display_names.json`,
     `config/trauma_crosswalk.json`, `config/reuse.json`, and the four name tables in `tools/sc_data/names.py`.
+    `config/state_sources.json` holds the state's licensed list name and link (on campus cards), its trauma list row
+    and the what-if papers; replace each entry.
 18. The answer keys are South Carolina's. The tests, the fixtures under `tests/fixtures/` and the probe's addresses and
     hospital numbers get replaced with your state's own, checked against sources outside the code. They are not
     fixed values to keep. The phone and desktop probe sizes stay as they are.

@@ -12,6 +12,7 @@ PATH = Path(__file__).resolve().parents[1] / "federal_map" / "config" / "state.j
 _STATE = json.loads(PATH.read_text(encoding="utf-8"))
 
 NAME = _STATE["name"]
+DEMONYM = _STATE["demonym"]  # the people, plural: "in 10 South Carolinians"; the page's card text uses it
 POSTAL = _STATE["postal"]
 FIPS = _STATE["fips"]
 NEIGHBORS = tuple(n["postal"] for n in _STATE["neighbors"])

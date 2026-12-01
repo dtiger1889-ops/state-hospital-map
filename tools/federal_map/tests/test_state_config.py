@@ -28,6 +28,14 @@ def test_state_module_matches_the_config_file():
     assert state.CUT_NAME == f"opentimes_cut_{CFG['postal'].lower()}_tract_to_er_tract.csv"
 
 
+def test_the_people_word_is_in_the_config_and_the_page_block():
+    assert state.DEMONYM == CFG["demonym"] and CFG["demonym"].endswith("s")  # plural: "in 10 South Carolinians"
+    logic = (FM / "page" / "logic.js").read_text(encoding="utf-8")
+    assert f"demonym: '{CFG['demonym']}'" in logic
+    # negative: the card text takes it from the STATE block, with no state's people written into the sentences
+    assert "South Carolinians" not in logic.replace(f"demonym: '{CFG['demonym']}'", "")
+
+
 def test_latitude_constants_come_from_the_bounds():
     mid = (CFG["bounds"]["south"] + CFG["bounds"]["north"]) / 2
     assert state.MID_LAT == mid

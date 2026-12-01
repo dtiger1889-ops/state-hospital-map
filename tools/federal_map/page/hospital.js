@@ -74,7 +74,7 @@ window.HM_CARDS = ['hospital'];
     // the what-if button sits right under the name, so a phone's card shows it at its short opening height (the
     // short height ends at the .peek-end: the button when there is one, else the place line)
     const whatif = P.view.whatif && h.er && h.relies_pop > 0;
-    b1.appendChild(el('p', whatif ? null : 'peek-end', h.city + ', ' + h.county + ' County · Congressional District ' + h.cd));
+    b1.appendChild(el('p', whatif ? null : 'peek-end', h.city + ', ' + h.county + ' County · ' + HM.districtLabel(h.cd)));
     if (whatif) {
       const btn = el('button', 'whatif peek-end', 'What if this hospital closed?');
       btn.type = 'button';

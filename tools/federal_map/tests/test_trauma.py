@@ -171,6 +171,20 @@ def test_reader_drops_the_region_and_joins_age_groups(tmp_path):
     assert T.read_list(write(tmp_path, PAGE)) == {"Alpha Medical Center": {"adult": "I", "pediatric": "II"}}
 
 
+def test_no_saved_trauma_list_is_a_printed_skip_and_no_marks(tmp_path, capsys):
+    assert T.load_if_present(CAMPUS, tmp_path / "missing.html") == {}
+    assert "SKIP" in capsys.readouterr().out
+    feats = [{"properties": {"id": "hospital:420001", "ccn": "420001", "er": True}}]
+    out = H.add_trauma(feats, [{"ccn": "420001", "license": "HTL-1"}], {})
+    assert (out[0]["properties"]["trauma_level"], out[0]["properties"]["trauma_pediatric"]) == (None, None)
+
+
+def test_a_saved_list_the_reader_cannot_parse_still_stops(tmp_path):
+    """negative: skipping is only for a file that is absent; a present page with no level headings is a hard stop"""
+    with pytest.raises(T.TraumaError, match="no trauma level headings"):
+        T.load_if_present(CAMPUS, write(tmp_path, "<h2>Trauma centers</h2><ul><li>x</li></ul>"))
+
+
 def test_reader_stops_on_a_page_with_no_level_headings(tmp_path):
     with pytest.raises(T.TraumaError, match="no trauma level headings"):
         T.read_list(write(tmp_path, "<h2>Something else</h2><ul><li>x</li></ul>"))

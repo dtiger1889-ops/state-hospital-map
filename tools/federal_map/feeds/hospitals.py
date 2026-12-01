@@ -24,6 +24,8 @@ OVERRIDES = FM / "config" / "er_overrides.json"
 PAGE_DATA = FM / "page" / "data"
 # Medicare's facility-name field stops at 50 characters; config/display_names.json names the cut ones in full.
 DISPLAY_NAMES = FM / "config" / "display_names.json"
+# The state's own source names and links: the licensed list, the trauma list, the what-if papers.
+STATE_SOURCES = FM / "config" / "state_sources.json"
 RAW = paths.ACCESS_RAW
 GENERAL = ("Short-term acute care", "Critical access")
 MAX_KM_OUTSIDE = 5.0
@@ -182,8 +184,14 @@ def build_hospital_features(rows, ers, tracts, polys, sankey_ids, beds=None):
     return feats, {"not_drawn": not_drawn, "district_notes": notes, "stats": stats}
 
 
-DPH_SOURCE_NAME = "SC Department of Public Health, licensed hospitals"
-DPH_SOURCE_URL = "https://dph.sc.gov/public/data-maps-reports/find-health-facility"
+def _state_sources():
+    """The state's own source names and links (config/state_sources.json)."""
+    return json.loads(STATE_SOURCES.read_text(encoding="utf-8"))
+
+
+_SS = _state_sources()
+DPH_SOURCE_NAME = _SS["licensed_list"]["name"]
+DPH_SOURCE_URL = _SS["licensed_list"]["url"]
 
 
 def campus_features(campuses, tracts, polys, pretty=None):
@@ -297,8 +305,9 @@ RESEARCH_USED_FOR = {
 }
 
 
-def read_sources():
-    """Rows for sources.json, from the access pulls and rows 1, 2, 5, 7, 8 of the hospital research."""
+def read_sources(research_path=None):
+    """Rows for sources.json: the access pulls, the state's own list (config/state_sources.json), rows 1, 2, 5, 7, 8 and
+    10 of the hospital research (research_rows) and the Census places file."""
     rows = [
         {"title": f"2020 Census tract centers of population, {state.NAME}", "publisher": "U.S. Census Bureau",
          "url": state.CENPOP_URL,
@@ -329,23 +338,14 @@ def read_sources():
     rows.append({"title": "Drive times to the emergency room's door (OSRM car routes on OpenStreetMap)",
                  "publisher": "FOSSGIS e.V. (routing.openstreetmap.de)", "url": "https://routing.openstreetmap.de/about.html",
                  "data_date": "pulled 2026-11-29", "used_for": "drive times without traffic, to each emergency room's door"})
-    rows.append({"title": "SC Trauma System: South Carolina trauma centers by level of designation",
-                 "publisher": "SC Department of Public Health", "url": "https://dph.sc.gov/professionals/healthcare-quality/ems-and-trauma/sc-trauma-system",
-                 "data_date": "page updated Oct. 29, 2026, pulled 2026-11-29",
-                 "used_for": "each emergency room's trauma center level, and how a trauma center differs from an emergency room"})
+    if _SS.get("trauma_list"):
+        rows.append(dict(_SS["trauma_list"]))
     rows.append({"title": "Understanding ACS trauma center verification (Levels I-III); Level IV trauma center standards",
                  "publisher": "American College of Surgeons",
                  "url": "https://www.facs.org/quality-programs/trauma/quality/verification-review-and-consultation-program/about-vrc/",
                  "data_date": "pulled 2026-11-29",
                  "used_for": "what each trauma level means (the state's page points here for descriptions)"})
-    text = (paths.HOSPITAL_RAW / "SOURCES.md").read_text(encoding="utf-8")
-    want = {"1", "2", "5", "7", "8", "10"}
-    for line in text.splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) >= 6 and cells[0] in want:
-            m = re.search(r"https?://[^\s)]+", cells[3])
-            rows.append({"title": cells[1], "publisher": cells[2], "url": m.group(0) if m else cells[3],
-                         "data_date": cells[4], "used_for": RESEARCH_USED_FOR.get(cells[0], cells[5])})
+    rows.extend(research_rows(research_path))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import places  # the town / ZIP list the address search uses (feeds/places.py)
     rows.append(places.SOURCE)
@@ -353,24 +353,30 @@ def read_sources():
     return rows
 
 
-# "What if hospitals closed?": the law, the proposed rule, the senators' letter and
-# the Hospital Association paper behind its scenarios; raw copies in raw/closure-scenarios-2026-11-29/
-WHATIF_SOURCES = [
-    {"title": "Public Law 119-21, section 71116 (state directed payments)", "publisher": "U.S. Congress, through govinfo.gov",
-     "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ21/html/PLAW-119publ21.htm", "data_date": "signed July 4, 2025",
-     "used_for": "the limit on extra Medicaid payments and its yearly cut, in the budget-law what-if"},
-    {"title": "Medicaid managed care state directed payments, proposed rule CMS-2449-P",
-     "publisher": "Centers for Medicare & Medicaid Services, Federal Register",
-     "url": "https://www.federalregister.gov/documents/2026/05/22/2026-10292/medicaid-program-medicaid-managed-care-state-directed-payments-and-medicaid-fee-for-service-targeted",
-     "data_date": "published May 22, 2026 (proposed, not final)",
-     "used_for": "how the cut comes down 10 percentage points a year, in the budget-law what-if"},
-    {"title": "Senators' letter on rural hospitals, with the University of North Carolina Sheps Center list",
-     "publisher": "Senators Markey, Wyden, Merkley and Schumer", "url": "https://www.markey.senate.gov/imo/media/doc/letter_on_rural_hospitals.pdf",
-     "data_date": "June 12, 2025", "used_for": "the five South Carolina hospitals named at risk, in that what-if"},
-    {"title": "One-page position paper on the 2025 budget law", "publisher": "South Carolina Hospital Association",
-     "url": "https://scha.org/wp-content/uploads/2026/01/OBBB_1pager.pdf", "data_date": "January 2026",
-     "used_for": "the state's yearly step and full cut in dollars, in the budget-law what-if"},
-]
+def research_rows(path=None):
+    """Source rows from the hospital research's SOURCES.md table (rows 1, 2, 5, 7, 8 and 10). A table row is
+    `| # | title | publisher | URL | data year | fields taken |`; the page's "Used for" words come from
+    RESEARCH_USED_FOR, or from the sixth cell for a row number it does not list. No such file (inputs/README.md
+    says what it holds): the rows are skipped with a printed note and the rest of sources.json is still written."""
+    path = Path(path or paths.HOSPITAL_RAW / "SOURCES.md")
+    if not path.is_file():
+        print(f"SKIP: no research source table at {path.name} in {path.parent}; sources.json gets no rows from it "
+              f"(inputs/README.md, 'The research source table')")
+        return []
+    rows = []
+    want = {"1", "2", "5", "7", "8", "10"}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 6 and cells[0] in want:
+            m = re.search(r"https?://[^\s)]+", cells[3])
+            rows.append({"title": cells[1], "publisher": cells[2], "url": m.group(0) if m else cells[3],
+                         "data_date": cells[4], "used_for": RESEARCH_USED_FOR.get(cells[0], cells[5])})
+    return rows
+
+
+# "What if hospitals closed?": the papers behind its scenarios, from config/state_sources.json; South Carolina's raw
+# copies are in raw/closure-scenarios-2026-11-29/
+WHATIF_SOURCES = _SS["whatif"]
 
 
 def read_districts():
@@ -424,7 +430,7 @@ def main(argv=None):
         cfeats, cnotes = campus_features(campuses, tracts, polys)
         feats += cfeats
         import trauma
-        add_trauma(feats, campuses, trauma.load(campuses))
+        add_trauma(feats, campuses, trauma.load_if_present(campuses))
         hrep["district_notes"] += cnotes
         for f in cfeats:
             hrep["stats"][f["properties"]["id"]] = reliance(tracts, f["properties"]["id"])

@@ -1,0 +1,30 @@
+{
+  "_about": "The source names and links that belong to one state, read by feeds/hospitals.py. Replace each entry with your state's own; the rest of the source list is the same for every state. licensed_list: the state's licensed hospital list, named on the card of a campus that shares another hospital's Medicare number. trauma_list: the row for the state's published trauma center list in the page's Sources and method (empty it, {}, when the state has none). whatif: the rows for the laws, rules and papers behind the what-if scenarios in config/scenarios_src.json.",
+  "licensed_list": {
+    "name": "SC Department of Public Health, licensed hospitals",
+    "url": "https://dph.sc.gov/public/data-maps-reports/find-health-facility"
+  },
+  "trauma_list": {
+    "title": "SC Trauma System: South Carolina trauma centers by level of designation",
+    "publisher": "SC Department of Public Health",
+    "url": "https://dph.sc.gov/professionals/healthcare-quality/ems-and-trauma/sc-trauma-system",
+    "data_date": "page updated Oct. 29, 2026, pulled 2026-11-29",
+    "used_for": "each emergency room's trauma center level, and how a trauma center differs from an emergency room"
+  },
+  "whatif": [
+    {"title": "Public Law 119-21, section 71116 (state directed payments)", "publisher": "U.S. Congress, through govinfo.gov",
+     "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ21/html/PLAW-119publ21.htm", "data_date": "signed July 4, 2025",
+     "used_for": "the limit on extra Medicaid payments and its yearly cut, in the budget-law what-if"},
+    {"title": "Medicaid managed care state directed payments, proposed rule CMS-2449-P",
+     "publisher": "Centers for Medicare & Medicaid Services, Federal Register",
+     "url": "https://www.federalregister.gov/documents/2026/05/22/2026-10292/medicaid-program-medicaid-managed-care-state-directed-payments-and-medicaid-fee-for-service-targeted",
+     "data_date": "published May 22, 2026 (proposed, not final)",
+     "used_for": "how the cut comes down 10 percentage points a year, in the budget-law what-if"},
+    {"title": "Senators' letter on rural hospitals, with the University of North Carolina Sheps Center list",
+     "publisher": "Senators Markey, Wyden, Merkley and Schumer", "url": "https://www.markey.senate.gov/imo/media/doc/letter_on_rural_hospitals.pdf",
+     "data_date": "June 12, 2025", "used_for": "the five South Carolina hospitals named at risk, in that what-if"},
+    {"title": "One-page position paper on the 2025 budget law", "publisher": "South Carolina Hospital Association",
+     "url": "https://scha.org/wp-content/uploads/2026/01/OBBB_1pager.pdf", "data_date": "January 2026",
+     "used_for": "the state's yearly step and full cut in dollars, in the budget-law what-if"}
+  ]
+}

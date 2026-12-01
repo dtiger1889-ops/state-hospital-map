@@ -632,7 +632,77 @@ test("the page's STATE block equals config/state.json, and the address plan uses
   const HM = loadHM();
   const neighbors = Object.fromEntries(cfg.neighbors.map((n) => [n.postal, n.name]));
   assert.deepEqual(JSON.parse(JSON.stringify(HM.STATE)), {
-    name: cfg.name, postal: cfg.postal, fips: cfg.fips, zip_prefixes: cfg.zip_prefixes, neighbors });
+    name: cfg.name, demonym: cfg.demonym, postal: cfg.postal, fips: cfg.fips, zip_prefixes: cfg.zip_prefixes, neighbors });
   const plan = HM.planQuery({ street: "1 Main St", city: "", state: "", zip: "", clean: "1 Main St" }, []);
   assert.ok(plan.every((q) => q.endsWith(", " + cfg.postal)), plan.join(" | "));
+});
+
+// the page's words and address rules follow the STATE block: the same logic.js with Delaware's block
+function loadHMFor(block) {
+  const src = fs.readFileSync(path.join(page, "logic.js"), "utf8").replace(/const STATE = \{[^;]*\};/, "const STATE = " + block + ";");
+  assert.ok(src.includes(block), "the STATE block was replaced");
+  const ctx = vm.createContext({ window: {} });
+  vm.runInContext(src, ctx, { filename: "logic.js" });
+  return ctx.window.HM;
+}
+const DE = loadHMFor("{ name: 'Delaware', demonym: 'Delawareans', postal: 'DE', fips: '10', zip_prefixes: ['197', '198', '199'], " +
+  "neighbors: { MD: 'Maryland', NJ: 'New Jersey', PA: 'Pennsylvania' } }");
+
+test("the card text names the state's people from STATE, not South Carolina", () => {
+  assert.equal(DE.rankText(68), "closer to an emergency room than about 7 in 10 Delawareans are");
+  assert.equal(DE.reliesLine(26826), "Nearest emergency room for about 27,000 Delawareans.");
+  assert.equal(DE.reliesLine(400), "Nearest emergency room for fewer than 1,000 Delawareans.");
+  for (const s of [DE.rankText(68), DE.reliesLine(26826), DE.reliesLine(400)]) assert.doesNotMatch(s, /Carolina/);
+  assert.match(HM.reliesLine(26826), /South Carolinians/); // negative: the South Carolina block still reads South Carolinians
+});
+
+test("a state and its neighbors count with no comma, and the state's own route word takes a number (from STATE)", () => {
+  const q = (h, s) => plain(h.parseQuery(s));
+  assert.equal(q(DE, "100 Loockerman St Dover DE").state, "DE");
+  assert.equal(q(DE, "5 Main St Newark Delaware").state, "DE");
+  assert.equal(q(DE, "5 Main St Elkton Maryland").state, "MD");
+  assert.equal(q(HM, "100 Loockerman St Dover DE").state, null, "negative: South Carolina's block does not know DE");
+  assert.equal(q(HM, "600 E 4th St Charlotte NC").state, "NC");
+  assert.equal(q(DE, "1530 de 9 dover").street, "1530 de 9");
+  assert.equal(q(HM, "1530 sc 72 greenwood").street, "1530 sc 72");
+  assert.notEqual(q(DE, "1530 sc 72 greenwood").street, "1530 sc 72", "negative: SC is no route word in Delaware");
+});
+
+test("a state typed out in full gets its postal code, not the name's first two letters", () => {
+  // the USPS codes, written out here as the answer key
+  const key = { Alabama: "AL", Alaska: "AK", Arizona: "AZ", Arkansas: "AR", California: "CA", Colorado: "CO", Connecticut: "CT",
+    Delaware: "DE", Florida: "FL", Georgia: "GA", Hawaii: "HI", Idaho: "ID", Illinois: "IL", Indiana: "IN", Iowa: "IA",
+    Kansas: "KS", Kentucky: "KY", Louisiana: "LA", Maine: "ME", Maryland: "MD", Massachusetts: "MA", Michigan: "MI",
+    Minnesota: "MN", Mississippi: "MS", Missouri: "MO", Montana: "MT", Nebraska: "NE", Nevada: "NV", Ohio: "OH",
+    Oklahoma: "OK", Oregon: "OR", Pennsylvania: "PA", Tennessee: "TN", Texas: "TX", Utah: "UT", Vermont: "VT",
+    Virginia: "VA", Washington: "WA", Wisconsin: "WI", Wyoming: "WY", "New York": "NY", "West Virginia": "WV",
+    "North Dakota": "ND", "South Dakota": "SD", "Rhode Island": "RI", "New Mexico": "NM" };
+  for (const [name, code] of Object.entries(key)) {
+    assert.equal(plain(HM.parseQuery("1 Main St Townsville " + name + " 12345")).state, code, name);  // the ZIP code lets any state name count
+  }
+  assert.equal(plain(HM.parseQuery("100 Main St Augusta Georgia")).state, "GA"); // was "GE"
+});
+
+test("district 0 is the at-large seat; every other number keeps its name", () => {
+  assert.equal(HM.districtLabel(0), "At-large congressional district");
+  assert.equal(HM.districtLabel(0, true), "the at-large congressional district");
+  assert.equal(HM.districtLabel(5), "Congressional District 5"); // negative: a numbered district is not at-large
+  assert.equal(HM.districtLabel(5, true), "Congressional District 5");
+  assert.equal(HM.districtLabel(10), "Congressional District 10");
+  // the Census's 00 reaches the page as district 0 (parseGeocode), and the lookup card says so
+  const g = HM.parseGeocode({ result: { input: { location: { x: -75.5, y: 39.1 } }, geographies: {
+    States: [{ STATE: "10" }], Counties: [{ GEOID: "10001", BASENAME: "Kent" }], "Census Tracts": [{ GEOID: "10001040100" }],
+    "119th Congressional Districts": [{ GEOID: "1000" }] } } });
+  assert.equal(g.cd, 0);
+  const d = (cd, reps) => HM.lookupCard(null, SC, BORDER, "minutes", { cd, county: "Kent", reps }).find((x) => x.key === "district");
+  assert.equal(d(0).lines[0], "You are in the at-large congressional district, Kent County.");
+  assert.equal(d(5).lines[0], "You are in Congressional District 5, Kent County.");
+  const reps = { from: "January 3, 2027", source: "S", source_url: "https://example.org/", members: { 0: { name: "A B", party: "Democrat" } } };
+  assert.equal(d(0, reps).lines[1], "Your U.S. representative from January 3, 2027: A B (Democrat).");
+  assert.equal(d(5, reps).lines.length, 1);
+});
+
+test("a hospital card says the at-large district for district 0", () => {
+  const src = fs.readFileSync(path.join(page, "hospital.js"), "utf8");
+  assert.ok(src.includes("HM.districtLabel(h.cd)") && !src.includes("'Congressional District ' + h.cd"));
 });

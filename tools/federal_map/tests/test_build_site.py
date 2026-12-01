@@ -266,3 +266,28 @@ def test_stale_files_anywhere_under_the_clones_sc_go_but_nothing_outside_it(tmp_
     assert removed == ["sc/deep/er/old.json", "sc/old.js"]
     assert not (clone / "sc" / "old.js").exists() and not (clone / "sc" / "deep" / "er" / "old.json").exists()
     assert (clone / "scx" / "keep.txt").exists() and (clone / "sc-notes.txt").exists()
+
+
+def test_the_site_folder_and_the_kept_out_folder_come_from_the_states_postal_code(tmp_path, monkeypatch):
+    import importlib
+    from sc_data import state
+    assert bs.SITE_PAGE == "sc" and bs.KEEP_OUT == ("sc/funding/",)  # South Carolina: the live build is unchanged
+    monkeypatch.setattr(state, "POSTAL", "DE")
+    try:
+        importlib.reload(bs)
+        assert bs.SITE_PAGE == "de" and bs.KEEP_OUT == ("de/funding/",)
+        page, kw = make_page(tmp_path)
+        out = tmp_path / "site"
+        bs.build(out, page, **kw)
+        assert (out / "de" / "index.html").is_file() and not (out / "sc").exists()  # negative: nothing goes under sc/
+        clone = tmp_path / "clone"
+        (clone / "de" / "funding").mkdir(parents=True)
+        (clone / "de" / "funding" / "index.html").write_text("funding")
+        (clone / "de" / "old.js").write_text("old")
+        files, removed = bs.copy_to_site(out, clone)
+        assert "de/index.html" in files and removed == ["de/old.js"]
+        assert (clone / "de" / "funding" / "index.html").read_text() == "funding"
+    finally:
+        monkeypatch.undo()
+        importlib.reload(bs)
+    assert bs.SITE_PAGE == "sc"

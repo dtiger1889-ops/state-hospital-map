@@ -55,13 +55,16 @@ def build():
     return {"places": [list(p) for p in places], "counties": [list(c) for c in counties], "zips": zips}
 
 
-def manifest():
-    m = RAW / "gazetteer_manifest.json"
+def manifest(raw=None, bulk=None):
+    """Write gazetteer_manifest.json (the raw folder is made when absent). raw and bulk default to the project's."""
+    raw, bulk = Path(raw or RAW), Path(bulk or BULK)
+    m = raw / "gazetteer_manifest.json"
     if m.exists():
         return
+    raw.mkdir(parents=True, exist_ok=True)
     out = []
     for k in KINDS:
-        z = BULK / f"2026_Gaz_{k}_national.zip"
+        z = bulk / f"2026_Gaz_{k}_national.zip"
         out.append({"url": URL.format(k), "file": str(z), "bytes": z.stat().st_size,
                     "sha256": hashlib.sha256(z.read_bytes()).hexdigest()})
     m.write_text(json.dumps(out, indent=1), encoding="utf-8")

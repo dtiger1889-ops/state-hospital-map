@@ -277,6 +277,27 @@ def test_scenario_added_without_code(tmp_path):
     assert page_hashes() == before  # no page file, data file or config changed
 
 
+def test_the_empty_collection_the_what_if_layers_load_is_written_by_the_feed(tmp_path):
+    p = scenarios.write_empty_collection(tmp_path)
+    assert p.name == "whatif_empty.geojson" and json.loads(p.read_text(encoding="utf-8")) == {
+        "type": "FeatureCollection", "features": []}
+    committed = DATA / "whatif_empty.geojson"
+    if committed.is_file():
+        assert committed.read_bytes() == p.read_bytes()  # the file the live page serves is this exact content
+
+
+def test_every_file_the_layers_and_what_if_script_load_from_data_has_a_writer():
+    """negative: a data file named in layers.json or whatif.js that no feed writes would be missing from a new
+    state's build (whatif_empty.geojson was one). Every data file here must be named in a feed's source text."""
+    layers = json.loads((FM / "page" / "config" / "layers.json").read_text(encoding="utf-8"))
+    layers = layers["layers"] if isinstance(layers, dict) and "layers" in layers else layers
+    named = {Path(l["file"]).name for l in layers if str(l.get("file", "")).startswith("data/")}
+    named |= set(re.findall(r"data/([\w.-]+\.geojson)", (FM / "page" / "whatif.js").read_text(encoding="utf-8")))
+    feed_text = "".join(p.read_text(encoding="utf-8") for p in (FM / "feeds").glob("*.py"))
+    unwritten = sorted(n for n in named if n not in feed_text and n.rsplit(".", 1)[0] not in feed_text)
+    assert not unwritten, f"no feed writes: {unwritten}"
+
+
 def src_with(tmp_path, **changes):
     entry = json.loads((FIXTURES / "scenario_extra.json").read_text(encoding="utf-8"))["scenarios"][0]
     entry.update(changes)

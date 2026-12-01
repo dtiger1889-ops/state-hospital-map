@@ -3,7 +3,7 @@
   const HM = {};
   // The state this map is built for: the page's copy of the feeds' state.json (a test keeps the two
   // equal). Replace the values here and there to build another state; the feeds read the file, the page reads this.
-  const STATE = { name: 'South Carolina', postal: 'SC', fips: '45', zip_prefixes: ['29'],
+  const STATE = { name: 'South Carolina', demonym: 'South Carolinians', postal: 'SC', fips: '45', zip_prefixes: ['29'],
     neighbors: { NC: 'North Carolina', GA: 'Georgia' } };
   HM.STATE = STATE;
   const STATES = STATE.neighbors;
@@ -65,30 +65,42 @@
     return out;
   };
 
+  // A congressional district's name. The Census numbers a state's only seat 00, so district 0 is the at-large
+  // seat (a state with one representative): "At-large congressional district", or "the at-large congressional
+  // district" inside a sentence (inSentence true). Any other number: "Congressional District 5".
+  HM.districtLabel = (cd, inSentence) => (cd === 0 || cd === '0' || cd === '00'
+    ? (inSentence ? 'the at-large congressional district' : 'At-large congressional district')
+    : 'Congressional District ' + cd);
+
   // ---- casual address input: what people actually type into the search box ----
   // No state means the map's state (STATE above); a town the Census does not use for that street is dropped and retried;
   // a town or ZIP code alone is placed from the Census Gazetteer list (data/places.json), with no request.
   const ABBR = 'al ak az ar ca co ct de dc fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd ' +
     'oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy pr';
-  const NAMES = 'alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho ' +
-    'illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri ' +
-    'montana nebraska nevada ohio oklahoma oregon pennsylvania tennessee texas utah vermont virginia washington wisconsin ' +
-    'wyoming';
+  // one-word state names with their postal codes (a name's first two letters are not its code: Georgia is GA, Maryland MD)
+  const NAMES = { alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO',
+    connecticut: 'CT', delaware: 'DE', florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID', illinois: 'IL',
+    indiana: 'IN', iowa: 'IA', kansas: 'KS', kentucky: 'KY', louisiana: 'LA', maine: 'ME', maryland: 'MD',
+    massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS', missouri: 'MO', montana: 'MT',
+    nebraska: 'NE', nevada: 'NV', ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA', tennessee: 'TN',
+    texas: 'TX', utah: 'UT', vermont: 'VT', virginia: 'VA', washington: 'WA', wisconsin: 'WI', wyoming: 'WY' };
   const NAME2 = { 'south carolina': 'SC', 'north carolina': 'NC', 'new hampshire': 'NH', 'new jersey': 'NJ', 'new mexico': 'NM',
     'new york': 'NY', 'north dakota': 'ND', 'south dakota': 'SD', 'rhode island': 'RI', 'west virginia': 'WV',
     'district of columbia': 'DC', 'puerto rico': 'PR' };
   const STATE_WORDS = [];
   Object.keys(NAME2).forEach((n) => STATE_WORDS.push([n, NAME2[n]]));
-  NAMES.split(' ').forEach((n) => STATE_WORDS.push([n, n.slice(0, 2).toUpperCase()]));
+  Object.keys(NAMES).forEach((n) => STATE_WORDS.push([n, NAMES[n]]));
   STATE_WORDS.sort((a, b) => b[0].length - a[0].length);
   const ABBRS = new Set(ABBR.split(' '));
-  const LOOSE = new Set(['south carolina', 'north carolina', 'georgia', 'sc', 'nc', 'ga']); // count even without a comma
+  // the map's state and its neighbors, by name and postal code: they count as a state even without a comma
+  const LOOSE = new Set([STATE.name, ...Object.values(STATE.neighbors), STATE.postal, ...Object.keys(STATE.neighbors)]
+    .map((s) => s.toLowerCase()));
   // The words that end a street name (USPS suffixes people type, short and long).
   const SUFFIX = new Set(('rd road st street ave av avenue dr drive ln lane blvd boulevard ct court cir circle way pkwy parkway ' +
     'pl place trl trail ter terrace hwy highway byp bypass loop run pike row sq square xing crossing ext cv cove pt point ' +
     'path walk pass bnd bend crk creek holw hollow vw view rdg ridge spur aly alley expy expressway fwy freeway tpke ' +
     'turnpike plz plaza mall rte route').split(' '));
-  const NUMROAD = new Set(['hwy', 'highway', 'route', 'rte', 'us', 'sr', 'i', 'interstate', 'state', 'sc', 'rt', 'county']);
+  const NUMROAD = new Set(['hwy', 'highway', 'route', 'rte', 'us', 'sr', 'i', 'interstate', 'state', STATE.postal.toLowerCase(), 'rt', 'county']);
   const AFTER = new Set(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw', 'north', 'south', 'east', 'west', 'byp', 'bypass',
     'bus', 'business', 'ext', 'extension', 'alt', 'spur', 'conn', 'connector', 'hwy', 'highway', 'rd', 'road']);
   const UNIT = new Set(['apt', 'apartment', 'unit', 'ste', 'suite', 'lot', 'trlr', 'trailer', 'rm', 'room', 'bldg', 'fl', 'floor', 'no']);
@@ -253,7 +265,7 @@
     const r = Math.round(Number(pct) / 10);
     if (r <= 0) return 'among the farthest from an emergency room in the state';
     if (r >= 10) return 'among the closest to an emergency room in the state';
-    return 'closer to an emergency room than about ' + r + ' in 10 South Carolinians are';
+    return 'closer to an emergency room than about ' + r + ' in 10 ' + STATE.demonym + ' are';
   };
 
   const props = (t) => (t && t.properties ? t.properties : t);
@@ -338,7 +350,7 @@
     if (place) {
       // place.reps: config/representatives.json ({from, source, source_url, members: {cd: {name, party}}}), optional
       const rep = place.reps && place.reps.members && place.reps.members[String(place.cd)];
-      const lines = ['You are in Congressional District ' + place.cd + ', ' + place.county + ' County.'];
+      const lines = ['You are in ' + HM.districtLabel(place.cd, true) + ', ' + place.county + ' County.'];
       if (rep) lines.push('Your U.S. representative from ' + place.reps.from + ': ' + rep.name + ' (' + rep.party + ').');
       blocks.push({ key: 'district', lines, src: 'U.S. Census Bureau address service, current districts' +
         (rep ? '; ' + place.reps.source : ''), src_url: rep ? place.reps.source_url : undefined });
@@ -377,8 +389,8 @@
     return (m < 0 ? 'lost ' : 'kept ') + c + (c === 1 ? ' cent' : ' cents');
   };
 
-  HM.reliesLine = (n) => (n >= 1000 ? 'Nearest emergency room for about ' + num(Math.round(n / 1000) * 1000) + ' South Carolinians.'
-    : n >= 1 ? 'Nearest emergency room for fewer than 1,000 South Carolinians.'
+  HM.reliesLine = (n) => (n >= 1000 ? 'Nearest emergency room for about ' + num(Math.round(n / 1000) * 1000) + ' ' + STATE.demonym + '.'
+    : n >= 1 ? 'Nearest emergency room for fewer than 1,000 ' + STATE.demonym + '.'
       : 'In the drive-time data, no one counted in the 2020 census has this as their nearest emergency room.');
 
   HM.moneyLine = (h) => ({

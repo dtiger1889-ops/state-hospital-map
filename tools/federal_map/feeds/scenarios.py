@@ -8,7 +8,9 @@ No network. Reads config/scenarios_src.json (hand-written: one entry per scenari
   and disproportionate-share payments each hospital reported outside its Medicaid net revenue, CMS hospital cost
   reports; no shipped feed makes it, inputs/README.md gives its columns; absent, the comparison is skipped),
 - page/data/hospitals.geojson (id, name, city, er, money),
-and writes page/data/scenarios.json (the scenarios of config/scenarios_src.json with each hospital's figures joined on). The South Carolina entries cite Public Law 119-21 section 71116 (money_steps) and
+and writes page/data/scenarios.json (the scenarios of config/scenarios_src.json with each hospital's figures joined on),
+and page/data/whatif_empty.geojson beside it (an empty FeatureCollection that three what-if layers load; no other feed
+writes it). The South Carolina entries cite Public Law 119-21 section 71116 (money_steps) and
 a June 2025 letter from senators on rural hospitals (named_list); your scenarios cite their own sources. The build stops, naming it, on a scenario with no
 source address or a non-https one, a named hospital that is not an emergency room on the map, and a stop whose closed
 set runs any neighborhood's ranked list out.
@@ -195,6 +197,18 @@ def closed_sets(src_path=SRC):
     return sets
 
 
+EMPTY_COLLECTION = '{"type":"FeatureCollection","features":[]}'
+
+
+def write_empty_collection(folder):
+    """whatif_empty.geojson beside scenarios.json: the empty FeatureCollection that config/layers.json (three what-if
+    layers) and whatif.js load before a what-if fills them. No other feed makes it, and the page's data folder is not
+    shipped, so a new state's build needs this one."""
+    p = Path(folder) / "whatif_empty.geojson"
+    p.write_bytes((EMPTY_COLLECTION + "\n").encode("utf-8"))
+    return p
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=str(SRC))
@@ -206,6 +220,7 @@ def main(argv=None):
         print(f"STOP: {e}")
         return 1
     Path(a.out).write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
+    write_empty_collection(Path(a.out).parent)
     steps = [f"{r['id']}: {r['compared']} hospitals compared, {r['not_compared']} not compared"
              for r in report if r["kind"] == "money_steps"]
     print(f"{len(report)} scenarios; " + "; ".join(steps) + "; no stop runs a list out")

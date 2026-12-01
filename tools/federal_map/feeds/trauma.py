@@ -123,6 +123,18 @@ def load(campuses):
     return levels(read_list(), read_crosswalk(), campuses)
 
 
+def load_if_present(campuses, path=None):
+    """load(), except that no saved trauma list at all is not an error: a printed SKIP and {} (no hospital gets a
+    trauma mark). A saved list the reader cannot parse still stops with TraumaError; so does a list the crosswalk
+    does not match."""
+    path = Path(path or TRAUMA_HTML)
+    if not path.is_file():
+        print(f"SKIP: no trauma list at {path.name} in {path.parent}; no hospital gets a trauma level "
+              f"(inputs/README.md, 'The trauma center list')")
+        return {}
+    return levels(read_list(path), read_crosswalk(), campuses)
+
+
 def main():
     campuses, _ = er_campuses.load()
     names = {c["license"]: c["name"] for c in campuses}

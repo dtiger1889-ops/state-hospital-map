@@ -5,7 +5,8 @@
 It writes build/site/ in a static site's layout. The site icon (tools/sc_data/icon/sc-palmetto.svg, or --icon <svg>) is
 optional: without one the build still runs and prints how to supply one (the header's icon and the tab icon then stay
 empty). With no --site-dir and no `site_dir` in tools/sc_data/local_paths.json (or MAP_SITE_DIR), it only builds; copy
-build/site/ to your host yourself. The layout:
+build/site/ to your host yourself. The layout (sc/ is the state's postal code in lowercase, SITE_PAGE, read from config/state.json; the funding chart's
+folder beside it, KEEP_OUT, follows):
   sc/                         a copy of page/, less every config/layers.json entry with "public": false or "demo": true
                                (example data, shown only with ?demo=1) and each file only those entries used, plus the
                                site pieces: the link preview tags (site/head.html) at the page's <!--SITE_HEAD--> marker,
@@ -35,7 +36,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 if str(HERE.parent) not in sys.path:
     sys.path.insert(0, str(HERE.parent))
-from sc_data import paths  # noqa: E402
+from sc_data import paths, state  # noqa: E402
 
 PAGE = HERE / "page"
 OUT = HERE / "build" / "site"
@@ -50,8 +51,8 @@ NAV_CURRENT = ' aria-current="page"'  # the header's South Carolina icon links t
 MARKERS = {"<!--SITE_HEAD-->": "head.html"}
 SITE_PIECES = ("head.html", "site.css", "preview.png")
 SITE_REPO = paths.SITE_DIR  # None unless local_paths.json or MAP_SITE_DIR names a static-site clone
-SITE_PAGE = "sc"
-KEEP_OUT = ("sc/funding/",)  # the clone's folders this build never writes or lists
+SITE_PAGE = state.POSTAL.lower()  # the map's folder on the site: the state's postal code ("sc" for South Carolina)
+KEEP_OUT = (SITE_PAGE + "/funding/",)  # the clone's folders this build never writes or lists
 TEXT_SUFFIXES = (".html", ".js", ".mjs", ".css", ".json", ".geojson", ".md", ".txt", ".svg")
 # a local path, a local, home-network or tailnet address, or a build note in a built file. An address must not sit inside a
 # longer dotted number (a version string); a closing full stop after it is fine.

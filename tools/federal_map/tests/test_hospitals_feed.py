@@ -1,5 +1,6 @@
 """Tests for the hospital files feed."""
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -160,3 +161,47 @@ def test_real_files_if_built():
     # neighbors, as the truth review's routers found (Charleston city hall: Roper 3.8, MUSC 4.2 minutes)
     assert p["420087"]["relies_pop"] > 0
     assert p["420071"]["money"] == "not_lost_two_years"
+
+
+# ---- the research source table is optional; the state's own sources come from config/state_sources.json
+
+TABLE = ("| # | Title | Publisher | URL | Data year | Fields taken |\n|---|---|---|---|---|---|\n"
+         "| 2 | Hospital General Information | CMS | https://example.org/a (filter) | 2026 | name |\n"
+         "| 3 | Not wanted | CMS | https://example.org/b | 2026 | x |\n"
+         "| 99 | Row the page has no words for | CMS | https://example.org/c | 2026 | raw field names |\n")
+
+
+def test_a_missing_research_table_is_skipped_with_a_note_and_the_rest_is_still_built(tmp_path, capsys):
+    rows = H.read_sources(tmp_path / "SOURCES.md")  # the file does not exist
+    assert "SKIP" in capsys.readouterr().out
+    titles = [r["title"] for r in rows]
+    assert "Hospital General Information" not in titles  # none of the table's rows
+    import places
+    assert H.WHATIF_SOURCES[0]["title"] in titles and places.SOURCE["title"] in titles  # still written
+
+
+def test_a_present_research_table_adds_its_listed_rows_only(tmp_path, capsys):
+    p = tmp_path / "SOURCES.md"
+    p.write_text(TABLE, encoding="utf-8")
+    rows = H.read_sources(p)
+    assert "SKIP" not in capsys.readouterr().out
+    titles = [r["title"] for r in rows]
+    assert "Hospital General Information" in titles
+    assert "Not wanted" not in titles  # row 3 is not one the page lists (negative)
+    got = next(r for r in rows if r["title"] == "Hospital General Information")
+    assert got["url"] == "https://example.org/a" and got["used_for"] == H.RESEARCH_USED_FOR["2"]
+
+
+def test_the_states_own_source_names_come_from_the_config_file_not_the_code():
+    cfg = json.loads((FEEDS.parent / "config" / "state_sources.json").read_text(encoding="utf-8"))
+    assert H.DPH_SOURCE_NAME == cfg["licensed_list"]["name"] and H.DPH_SOURCE_URL == cfg["licensed_list"]["url"]
+    assert H.WHATIF_SOURCES == cfg["whatif"] and len(cfg["whatif"]) == 4
+    assert cfg["trauma_list"] in H.read_sources(Path("no-such-file.md"))
+    code = (FEEDS / "hospitals.py").read_text(encoding="utf-8")
+    for sc_only in ("dph.sc.gov", "scha.org", "markey.senate.gov", "SC Department of Public Health"):
+        assert sc_only not in code  # negative: the old inline literals are gone
+
+
+def test_an_empty_trauma_list_entry_leaves_that_row_out(monkeypatch):
+    monkeypatch.setitem(H._SS, "trauma_list", {})
+    assert not any("Trauma System" in r["title"] for r in H.read_sources(Path("no-such-file.md")))

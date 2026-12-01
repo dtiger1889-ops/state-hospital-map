@@ -96,6 +96,33 @@ One row per hospital with a cost report. The columns the scenarios read:
 
 The source is the CMS Hospital Provider Cost Report numeric files, which hold every worksheet line as its own row.
 
-## Scenarios, trauma and the other hand written files
+## The research source table
 
-These are written by hand for the state and are listed in section 8 of `lessons/map-building-playbook.md`: `config/scenarios_src.json`, `config/er_overrides.json`, `config/display_names.json`, `config/trauma_crosswalk.json` and `config/reuse.json`.
+`feeds/hospitals.py` copies some rows of a table of sources into the page's Sources and method list. The table is a Markdown file called `SOURCES.md` in the hospital raw folder, the one that holds the hospital master CSV. Nothing here makes it, and the map builds without it: when it is absent the script prints `SKIP`, adds none of those rows, and still writes `page/data/sources.json` with the rest.
+
+Each row of the table has six cells:
+
+```
+| # | Title | Publisher | URL | Data year | Fields taken |
+| 2 | Hospital General Information | CMS Care Compare | https://data.cms.gov/provider-data/dataset/xubh-q36u (filter state = SC) | Released 2026-11-12 | name, address, county |
+```
+
+Only the rows numbered 1, 2, 5, 7, 8 and 10 are read, and they mean the same things as in South Carolina's table: 1 the CMS cost report, 2 CMS Hospital General Information, 5 the CMS Provider of Services file, 7 the CMS inpatient payment rule impact file, 8 the critical access hospital list, 10 the state's licensed facility list. The first web address in the URL cell becomes the link. The page's "Used for" words come from `RESEARCH_USED_FOR` in `hospitals.py`, so the sixth cell is not shown for those numbers. If your table is numbered differently, change `want` in `research_rows()` and the keys of `RESEARCH_USED_FOR` together.
+
+## The state's own source names and links
+
+`config/state_sources.json` holds the source names and web addresses that belong to one state: the state's licensed hospital list (named on the card of a campus that shares another hospital's Medicare number), the row for the state's trauma center list, and the laws, rules and papers behind the what-if scenarios. Replace each entry with your state's own. Set `trauma_list` to `{}` when your state publishes no trauma list.
+
+## The trauma center list
+
+`feeds/trauma.py` reads the state's published list of trauma centers, saved as the web page itself, `dph_sc_trauma_system.html` (the name is `TRAUMA_HTML` in the script, the address `TRAUMA_URL`), in the `trauma-levels-2026-11-29` folder under the raw root. Save your state's page whole, as it came back.
+
+The reader takes every `h2` or `h3` heading that reads like `Adult Level I Trauma Center`, `Adult Level III Trauma Centers` or `Pediatric Level II Trauma Centers` (adult or pediatric, level I to IV, singular or plural; the pattern is `HEADING` in `trauma.py`), and every `li` item after it as one hospital at that level. A region in brackets at the end of an item, such as `(Upstate Region)`, is dropped. It stops when no heading matches, when a heading has no hospitals under it, or when one hospital is listed twice at the same age group.
+
+If your state's page words these differently (a table, a PDF, other headings), change `HEADING` and `_ListParser` in `trauma.py` so `read_list()` still returns `{hospital name: {"adult": level or None, "pediatric": level or None}}`, or write that file by hand from the state's list. `config/trauma_crosswalk.json` then says which licensed campus each listed name means (names only, never levels).
+
+If no trauma list is saved at all, `hospitals.py` prints `SKIP` and no hospital shows a trauma level. A saved list the reader cannot parse is a hard stop, so a changed page never passes unnoticed.
+
+## Scenarios and the other hand written files
+
+These are written by hand for the state and are listed in section 8 of `lessons/map-building-playbook.md`: `config/scenarios_src.json`, `config/er_overrides.json`, `config/display_names.json`, `config/trauma_crosswalk.json`, `config/state_sources.json` and `config/reuse.json`.

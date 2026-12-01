@@ -1,6 +1,7 @@
 {
   "_about": "The state this map is built for. Every feed and check reads these values through tools/sc_data/state.py; the page reads its copy in the STATE block at the top of page/logic.js (a test keeps the two equal). To build another state, replace every value here.",
   "name": "South Carolina",
+  "demonym": "South Carolinians",
   "postal": "SC",
   "fips": "45",
   "neighbors": [

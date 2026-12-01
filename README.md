@@ -76,7 +76,7 @@ python -I tools/federal_map/feeds/scenarios.py
 python -I tools/federal_map/feeds/places.py
 ```
 
-`pull_roads.py` saves the main roads from OpenStreetMap, and `roads.py --draw` runs the road model over them and writes the shading file (`drive_zones.geojson`). The live South Carolina map's shading comes from this pair. `pull_isochrones.py` and `zones.py` are an earlier route to the same file, so use one pair or the other. `check_times.py` compares ten random neighborhoods against a second router and sets whether times show as minutes or bands. `shading_check.py` prints counts and the first problems it finds in the drawn shading, so read its line before you trust the shading.
+`scenarios.py` also writes `page/data/whatif_empty.geojson`, an empty map layer that three what-if layers and `whatif.js` load; no other script makes it, and the page's data folder is not in this repo, so a build without that step fails the layer check. `pull_roads.py` saves the main roads from OpenStreetMap, and `roads.py --draw` runs the road model over them and writes the shading file (`drive_zones.geojson`). The live South Carolina map's shading comes from this pair. `pull_isochrones.py` and `zones.py` are an earlier route to the same file, so use one pair or the other. `check_times.py` compares ten random neighborhoods against a second router and sets whether times show as minutes or bands. `shading_check.py` prints counts and the first problems it finds in the drawn shading, so read its line before you trust the shading.
 
 Check the layers:
 
