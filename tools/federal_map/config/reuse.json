@@ -1,0 +1,127 @@
+{
+  "_about": "The reuse gate: no layer is built from scratch when a maintained public source already publishes it. One row per map layer, written before any feed for it: the maintained public sources it reads (address, saved raw copy under raw/ named in that folder's SOURCES.md, and what each already publishes ready-made), the public map it improves on, and what our code computes itself; once the layer has a layers.json entry, the feed script(s) that read those sources. Checked by: check_layers.py --reuse. Row shape: {\"<layer id>\": {\"sources\": [{\"name\": \"\", \"url\": \"\", \"raw\": \"raw/<folder>/<file>\", \"publishes\": [\"\"]}], \"public_map\": {\"name\": \"\", \"url\": \"\", \"improves\": \"one sentence\"}, \"computes\": [\"\"], \"feed\": \"tools/federal_map/feeds/<file>.py\"}}",
+  "layers": {
+    "hospitals-er": {
+      "sources": [
+        {"name": "SC Department of Public Health licensed hospitals (Health_Facilities layer)",
+         "url": "https://services5.arcgis.com/G4BLIH7rTQoIjCFv/arcgis/rest/services/Health_Facilities/FeatureServer/0",
+         "raw": "raw/sc-hospitals-2026-11-15/scdph_licensed_hospitals_arcgis.json",
+         "publishes": ["every licensed hospital campus in South Carolina with its license number, name, address and point",
+                       "licensed general, psychiatric and rehabilitation beds per campus", "trauma center level per campus"]},
+        {"name": "OpenStreetMap hospitals, through the Overpass API",
+         "url": "https://overpass-api.de/api/interpreter",
+         "raw": "raw/er-campuses-2026-11-29/osm_overpass_sc_hospitals_emergency.json",
+         "publishes": ["hospital buildings and points with an emergency=yes or emergency=no tag and a name"]},
+        {"name": "CMS Hospital General Information (Care Compare)",
+         "url": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+         "raw": "raw/sc-hospitals-2026-11-15/cms_hospital_general_information_SC.json",
+         "publishes": ["whether each Medicare-numbered hospital has emergency services"]}
+      ],
+      "public_map": {"name": "SC Department of Public Health, Find a Health Facility",
+                     "url": "https://dph.sc.gov/public/data-maps-reports/find-health-facility",
+                     "improves": "The state's map shows where each licensed hospital is; this one marks which of those campuses run an emergency room and how far each neighborhood drives to one."},
+      "computes": ["which licensed campuses run an emergency room, from the state's trauma level, Medicare's emergency flag at the hospital's own campus, an OpenStreetMap emergency tag under the campus's name, or the hospital's own page",
+                   "the join of a campus to its Medicare number, for beds and money only"],
+      "feed": ["tools/federal_map/feeds/er_campuses.py", "tools/federal_map/feeds/hospitals.py"]
+    },
+    "whatif-areas": {
+      "sources": [
+        {"name": "Drive times to each emergency room's door (routing.openstreetmap.de, OSRM on OpenStreetMap roads)",
+         "url": "https://routing.openstreetmap.de/routed-car/table/v1/driving/",
+         "raw": "raw/shading-split-2026-11-29/door_times/door_times.csv",
+         "publishes": ["the drive in seconds from a point to a door"]},
+        {"name": "Public Law 119-21, section 71116 (govinfo.gov)",
+         "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ21/html/PLAW-119publ21.htm",
+         "raw": "raw/closure-scenarios-2026-11-29/plaw_119-21_one_big_beautiful_bill_act.htm",
+         "publishes": ["the limit on state directed payments and the yearly cut"]},
+        {"name": "Senators' letter of June 12, 2025, with the Sheps Center list of rural hospitals at risk",
+         "url": "https://www.markey.senate.gov/imo/media/doc/letter_on_rural_hospitals.pdf",
+         "raw": "raw/closure-scenarios-2026-11-29/markey_2025-06_letter_on_rural_hospitals.pdf",
+         "publishes": ["338 rural hospitals named at risk, five in South Carolina"]},
+        {"name": "CMS hospital cost reports (HCRIS)",
+         "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+         "raw": "raw/sc-hospital-funding-2026-11/hospital_amounts.csv",
+         "publishes": ["each hospital's supplemental Medicaid payments outside its Medicaid net revenue, and its net income"]}
+      ],
+      "public_map": {"name": "UNC Sheps Center, rural hospital closures map",
+                     "url": "https://www.shepscenter.unc.edu/programs-projects/rural-health/rural-hospital-closures/",
+                     "improves": "That map shows hospitals that have already closed; this one shows what a closing would do to the drive before it happens."},
+      "computes": ["for each neighborhood, the first emergency room still open after a chosen set is closed",
+                   "each hospital's net income after a share of its reported extra Medicaid payments is taken away"],
+      "feed": ["tools/federal_map/feeds/ranked.py", "tools/federal_map/feeds/scenarios.py"]
+    },
+    "whatif-edge": {
+      "sources": [
+        {"name": "Drive times to each emergency room's door (routing.openstreetmap.de, OSRM on OpenStreetMap roads)",
+         "url": "https://routing.openstreetmap.de/routed-car/table/v1/driving/",
+         "raw": "raw/shading-split-2026-11-29/door_times/door_times.csv",
+         "publishes": ["the drive in seconds from a point to a door"]}
+      ],
+      "public_map": {"name": "UNC Sheps Center, rural hospital closures map",
+                     "url": "https://www.shepscenter.unc.edu/programs-projects/rural-health/rural-hospital-closures/",
+                     "improves": "That map shows hospitals that have already closed; this one outlines the neighborhoods whose nearest emergency room a closing would change."},
+      "computes": ["which neighborhoods' first emergency room is in the chosen closed set"],
+      "feed": ["tools/federal_map/feeds/ranked.py"]
+    },
+    "whatif-routes": {
+      "sources": [
+        {"name": "Drive times to each emergency room's door (routing.openstreetmap.de, OSRM on OpenStreetMap roads)",
+         "url": "https://routing.openstreetmap.de/routed-car/table/v1/driving/",
+         "raw": "raw/shading-split-2026-11-29/door_times/door_times.csv",
+         "publishes": ["the drive in seconds from a point to a door"]}
+      ],
+      "public_map": {"name": "UNC Sheps Center, rural hospital closures map",
+                     "url": "https://www.shepscenter.unc.edu/programs-projects/rural-health/rural-hospital-closures/",
+                     "improves": "That map shows hospitals that have already closed; this one draws where their neighborhoods would drive instead."},
+      "computes": ["the people-weighted middle of each group of neighborhoods sent to the same open emergency room"],
+      "feed": ["tools/federal_map/feeds/ranked.py"]
+    },
+    "whatif-route-minutes": {
+      "sources": [
+        {"name": "Drive times to each emergency room's door (routing.openstreetmap.de, OSRM on OpenStreetMap roads)",
+         "url": "https://routing.openstreetmap.de/routed-car/table/v1/driving/",
+         "raw": "raw/shading-split-2026-11-29/door_times/door_times.csv",
+         "publishes": ["the drive in seconds from a point to a door"]}
+      ],
+      "public_map": {"name": "UNC Sheps Center, rural hospital closures map",
+                     "url": "https://www.shepscenter.unc.edu/programs-projects/rural-health/rural-hospital-closures/",
+                     "improves": "That map shows hospitals that have already closed; this one names how much farther each group of neighborhoods would drive."},
+      "computes": ["each group's people-weighted average of new minus old minutes"],
+      "feed": ["tools/federal_map/feeds/ranked.py"]
+    },
+    "whatif-destinations": {
+      "sources": [
+        {"name": "Drive times to each emergency room's door (routing.openstreetmap.de, OSRM on OpenStreetMap roads)",
+         "url": "https://routing.openstreetmap.de/routed-car/table/v1/driving/",
+         "raw": "raw/shading-split-2026-11-29/door_times/door_times.csv",
+         "publishes": ["the drive in seconds from a point to a door"]}
+      ],
+      "public_map": {"name": "UNC Sheps Center, rural hospital closures map",
+                     "url": "https://www.shepscenter.unc.edu/programs-projects/rural-health/rural-hospital-closures/",
+                     "improves": "That map shows hospitals that have already closed; this one names the open emergency rooms people would go to instead."},
+      "computes": ["the open emergency room each changed neighborhood would go to"],
+      "feed": ["tools/federal_map/feeds/ranked.py"]
+    },
+    "whatif-closed": {
+      "sources": [
+        {"name": "Public Law 119-21, section 71116 (govinfo.gov)",
+         "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ21/html/PLAW-119publ21.htm",
+         "raw": "raw/closure-scenarios-2026-11-29/plaw_119-21_one_big_beautiful_bill_act.htm",
+         "publishes": ["the limit on state directed payments and the yearly cut"]},
+        {"name": "Senators' letter of June 12, 2025, with the Sheps Center list of rural hospitals at risk",
+         "url": "https://www.markey.senate.gov/imo/media/doc/letter_on_rural_hospitals.pdf",
+         "raw": "raw/closure-scenarios-2026-11-29/markey_2025-06_letter_on_rural_hospitals.pdf",
+         "publishes": ["338 rural hospitals named at risk, five in South Carolina"]},
+        {"name": "CMS hospital cost reports (HCRIS)",
+         "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
+         "raw": "raw/sc-hospital-funding-2026-11/hospital_amounts.csv",
+         "publishes": ["each hospital's supplemental Medicaid payments outside its Medicaid net revenue, and its net income"]}
+      ],
+      "public_map": {"name": "UNC Sheps Center, rural hospital closures map",
+                     "url": "https://www.shepscenter.unc.edu/programs-projects/rural-health/rural-hospital-closures/",
+                     "improves": "That map shows hospitals that have already closed; this one rings the emergency rooms a named bill or list would put at risk, or that the visitor picks."},
+      "computes": ["which hospitals a share of their reported extra Medicaid payments taken away would leave below break-even on the same year's books"],
+      "feed": ["tools/federal_map/feeds/scenarios.py"]
+    }
+  }
+}

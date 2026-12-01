@@ -1,0 +1,67 @@
+{
+  "cah": {
+    "title": "Critical access hospital",
+    "text": "A small rural hospital with 25 beds or fewer. Medicare pays it its actual costs plus 1 percent, where most hospitals get a set rate per patient.",
+    "source_name": "MedPAC, Payment Basics: Critical Access Hospitals (2026)",
+    "source_url": "https://www.medpac.gov/wp-content/uploads/2026/10/MedPAC_Payment_Basics_26_CAH_FINAL_SEC.pdf"
+  },
+  "sch": {
+    "title": "Sole community hospital",
+    "text": "The only hospital for a wide area. Medicare pays it the national rate or a rate built from its own past costs, whichever is higher.",
+    "source_name": "PYA, Medicare payment primer for rural providers (2026)",
+    "source_url": "https://www.pyapc.com/insights/medicare-payment-primer-medicare-reimbursement-for-rural-providers-cah-reh-sch-mdh-lvr-rrc-rhc/"
+  },
+  "mdh": {
+    "title": "Medicare-dependent hospital",
+    "text": "A small rural hospital where at least 60 percent of patients are on Medicare. It gets extra Medicare pay.",
+    "source_name": "PYA, Medicare payment primer for rural providers (2026)",
+    "source_url": "https://www.pyapc.com/insights/medicare-payment-primer-medicare-reimbursement-for-rural-providers-cah-reh-sch-mdh-lvr-rrc-rhc/"
+  },
+  "rrc": {
+    "title": "Rural referral center",
+    "text": "A larger rural hospital that takes patients sent from smaller ones. The status makes it easier to qualify for drug discounts and to be moved into a higher-paid Medicare pay area.",
+    "source_name": "PYA, Medicare payment primer for rural providers (2026)",
+    "source_url": "https://www.pyapc.com/insights/medicare-payment-primer-medicare-reimbursement-for-rural-providers-cah-reh-sch-mdh-lvr-rrc-rhc/"
+  },
+  "reh": {
+    "title": "Rural emergency hospital",
+    "text": "A federal option since 2023. A small rural hospital gives up overnight beds, keeps a 24-hour emergency room, and gets a monthly Medicare payment (about $295,000 a month in 2026). No South Carolina hospital has converted; state law has allowed it since May 18, 2026.",
+    "source_name": "CMS, Rural Emergency Hospitals (2025); SC Act 181 of 2026",
+    "source_url": "https://www.cms.gov/files/document/mln2259384-rural-emergency-hospitals.pdf",
+    "source_url_2": "https://www.scstatehouse.gov/billsearch.php?billnumbers=895&session=126&summary=B"
+  },
+  "lost_money": {
+    "title": "Lost money two years running",
+    "text": "Its yearly report to Medicare shows it spent more than it took in, counting every kind of income, in each of its last two reported years.",
+    "source_name": "CMS Hospital Provider Cost Report",
+    "source_url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+  },
+  "times": {
+    "title": "About the drive times",
+    "text": "Times are estimates by car with no traffic, from the center of your neighborhood (census tract) to the emergency room's own door, routed on OpenStreetMap roads by a public route planner (OSRM, run by FOSSGIS). OpenTimes, a table of drive times between neighborhoods, only picked which 8 emergency rooms to time. Real trips take longer, most of all in cities. Use Directions for your own trip.",
+    "source_name": "FOSSGIS route planner (routing.openstreetmap.de), OpenStreetMap roads",
+    "source_url": "https://routing.openstreetmap.de/about.html"
+  },
+  "trauma": {
+    "title": "Trauma center level",
+    "levels": {
+      "I": "Level I trauma center: the most complete level, with a surgeon-led trauma team for every kind of injury, including the most serious.",
+      "II": "Level II trauma center: a surgeon-led trauma team that gives full care for a wide range of injuries, including serious ones.",
+      "III": "Level III trauma center: a trauma team for mild to moderate injuries, often where a Level I or II center is far away; patients who need more are moved to one.",
+      "IV": "Level IV trauma center: often the first stop for injured people in rural areas; it steadies patients and sends those who need more to a higher-level center."
+    },
+    "pediatric": {
+      "I": "It is also a Level I trauma center for children.",
+      "II": "It is also a Level II trauma center for children."
+    },
+    "none": "A hospital emergency room, not a designated trauma center: it checks and steadies injured patients and sends those who need a trauma team to a trauma center.",
+    "source_name": "SC Department of Public Health, trauma center list (updated Oct. 29, 2026)",
+    "source_url": "https://dph.sc.gov/professionals/healthcare-quality/ems-and-trauma/sc-trauma-system",
+    "source_name_2": "what the levels mean: American College of Surgeons",
+    "source_url_2": "https://www.facs.org/quality-programs/trauma/quality/verification-review-and-consultation-program/about-vrc/"
+  },
+  "whatif": {
+    "title": "What if hospitals closed",
+    "text": "'What if hospitals closed' gives each neighborhood the nearest emergency room that is still open, from the 8 to 11 nearest ones this map timed for it. It counts people where they lived in the 2020 census. It does not predict a closure, and it does not know where an ambulance would take you. Dollar figures for a bill come from each hospital's own yearly report to Medicare; a hospital 'below break-even' spent more than it took in that year."
+  }
+}

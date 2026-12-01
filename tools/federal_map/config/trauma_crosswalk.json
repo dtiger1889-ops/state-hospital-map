@@ -1,0 +1,21 @@
+{
+  "_about": "Which licensed campus (the state's hospital license number) each name on the SC Department of Public Health trauma center list means. Names only: the levels are read from the saved list by feeds/trauma.py, never typed here. Every name on the list must appear once; feeds/trauma.py stops on a missing name, a license that is not an emergency room campus, or a pair that shares no name word.",
+  "names": {
+    "Grand Strand Medical Center": "HTL-0770",
+    "Prisma Health Greenville Memorial Hospital": "HTL-0936",
+    "(MUSC) Medical University of South Carolina": "HTL-0811",
+    "Prisma Health Richland": "HTL-0741",
+    "Spartanburg Medical Center": "HTL-0125",
+    "Trident Medical Center": "HTL-0777",
+    "McLeod Regional Medical Center": "HTL-0384",
+    "Rock Hill Hospital (Piedmont Medical Center)": "HTL-0417",
+    "AnMED Health Medical Center": "HTL-0044",
+    "Conway Medical Center": "HTL-0083",
+    "Lexington Medical Center": "HTL-0960",
+    "MUSC Florence Medical Center": "HTL-0949",
+    "Regional Medical Center-Orangeburg": "HTL-0971",
+    "Self Regional Medical Center": "HTL-0038",
+    "McCleod Health- Seacoast": "HTL-0910",
+    "Tidelands Waccamaw Community - Murrells Inlet": "HTL-0989"
+  }
+}

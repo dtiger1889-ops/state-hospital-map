@@ -1,0 +1,15 @@
+{
+  "sankey": "https://mackforge.dev/sc/funding",
+  "sankey_deep_link": true,
+  "directions": "https://www.google.com/maps/dir/?api=1&destination=",
+  "outbound": [
+    { "label": "Hospital service areas (SC Revenue and Fiscal Affairs)", "url": "https://rfa.sc.gov/resources/data-services/analytics-mapping", "why": "the state's own map of the areas each hospital serves" },
+    { "label": "Every licensed hospital (SC Department of Public Health)", "url": "https://dph.sc.gov/public/data-maps-reports/find-health-facility", "why": "the state's own map of licensed health facilities" },
+    { "label": "Statewide drive times to hospitals (CARES)", "url": "https://careshq.org/ss_whatsnewitem/new-maps-hospital-drive-time/", "why": "the full coverage map, already built" },
+    { "label": "More information on your voting district (SC Revenue and Fiscal Affairs)", "url": "https://rfa.maps.arcgis.com/apps/instant/lookup/index.html?appid=689fd82b343045988251f0cbad8f1620", "why": "every district for an address, not only Congress" },
+    { "label": "County health snapshot (SC Revenue and Fiscal Affairs)", "url": "https://experience.arcgis.com/experience/2fabf9a2cc214125ad28cc627a108c49/page/South-Carolina", "why": "county health figures" },
+    { "label": "Find your U.S. House member", "url": "https://www.house.gov/representatives/find-your-representative", "why": "who represents your district" },
+    { "label": "Rural hospitals that have closed since 2005 (UNC Sheps Center)", "url": "https://www.shepscenter.unc.edu/programs-projects/rural-health/rural-hospital-closures/", "why": "the hospitals that have already closed; this map shows what a closing would do to the drive" },
+    { "label": "What the 2025 law changes in Medicaid payments to hospitals (KFF)", "url": "https://www.kff.org/medicaid/issue-brief/forthcoming-policy-changes-to-medicaid-state-directed-payments/", "why": "the law's payment limits in plain terms" }
+  ]
+}

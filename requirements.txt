@@ -1,0 +1,7 @@
+# The feeds and tests
+shapely==2.1.2
+numpy==2.4.4
+# feeds/roads.py (the drive-time road model)
+scipy==1.17.1
+# probe_map.py only (the headless browser checks)
+camoufox==0.5.8

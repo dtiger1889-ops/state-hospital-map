@@ -1,0 +1,21 @@
+{
+  "scenarios": [
+    {
+      "id": "example-future-bill",
+      "kind": "money_steps",
+      "title": "An example future bill's cut to extra Medicaid payments",
+      "what": "A made-up bill for the test: it takes a fifth of the extra Medicaid payments in its first year.",
+      "origin": "Test data only. The dollar figures are each hospital's own yearly report to Medicare.",
+      "sources": [
+        {"label": "Example bill text", "url": "https://www.congress.gov/example-bill"}
+      ],
+      "stops": [
+        {"key": "year1", "label": "Year 1: a fifth gone", "share": 0.2},
+        {"key": "year2", "label": "Year 2: two fifths gone", "share": 0.4}
+      ],
+      "default_stop": "year2",
+      "caveats": ["Test data only."],
+      "context": []
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "style_url": "https://tiles.openfreemap.org/styles/positron",
+  "center": [-80.9, 33.9],
+  "zoom": 6.3,
+  "min_zoom": 5,
+  "max_zoom": 16,
+  "max_bounds": [[-86.0, 31.0], [-76.0, 36.8]],
+  "attribution": "Routes <a href=\"https://routing.openstreetmap.de/about.html\" target=\"_blank\" rel=\"noopener\">FOSSGIS</a> <a href=\"https://www.openstreetmap.org/fixthemap\" target=\"_blank\" rel=\"noopener\">Fix the map</a>"
+}

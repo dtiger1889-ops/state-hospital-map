@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>leaky fixture</title></head>
+<body>
+  <!-- Negative fixture for probe_map.py check 4: writes the typed address into its own address bar and storage. -->
+  <form id="search"><input id="q" type="text"><button type="submit">Search</button></form>
+  <section id="card" hidden><div id="card-body"></div></section>
+  <script>
+    document.getElementById('search').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = document.getElementById('q').value;
+      history.replaceState(null, '', '?address=' + encodeURIComponent(v));
+      localStorage.setItem('last', v);
+      document.getElementById('card').hidden = false;
+    });
+  </script>
+</body>
+</html>

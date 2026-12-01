@@ -1,0 +1,86 @@
+{
+  "_about": "Hand-written scenarios for the what-if view (shape checked by check_layers.py --scenarios). A new bill or cut is one more entry here; feeds/scenarios.py joins it to each hospital's reported money and writes page/data/scenarios.json, and nothing in page/ changes. kind money_steps: the hospitals a cut takes below break-even at each stop; named_list: a published list of hospitals; status_list: hospitals with a reported status.",
+  "scenarios": [
+    {
+      "id": "medicaid-2025-law",
+      "kind": "money_steps",
+      "title": "The 2025 federal budget law's cut to extra Medicaid payments",
+      "what": "Since 2023 South Carolina has paid hospitals extra for treating patients on Medicaid, about $2.5 billion a year, most of it federal money. A federal law signed July 4, 2025 (Public Law 119-21, often called the One Big Beautiful Bill) limits those payments. Starting in 2028 they come down by a tenth of today's total each year until they reach the new limit.",
+      "origin": "The schedule is the law's own text. The dollar figures for the state are the South Carolina Hospital Association's. Each hospital's figures are from its own yearly report to Medicare.",
+      "sources": [
+        {"label": "Public Law 119-21, section 71116 (govinfo.gov)",
+         "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ21/html/PLAW-119publ21.htm"},
+        {"label": "The federal rule proposed to carry it out, May 2026 (Federal Register)",
+         "url": "https://www.federalregister.gov/documents/2026/05/22/2026-10292/medicaid-program-medicaid-managed-care-state-directed-payments-and-medicaid-fee-for-service-targeted"},
+        {"label": "South Carolina Hospital Association, January 2026",
+         "url": "https://scha.org/wp-content/uploads/2026/01/OBBB_1pager.pdf"},
+        {"label": "Where the $2.5 billion went, by hospital system (SC Daily Gazette, July 2025)",
+         "url": "https://scdailygazette.com/2025/07/09/by-2043-sc-hospitals-could-receive-2-4b-less-to-treat-medicaid-patients/"},
+        {"label": "What the law changes, in plain terms (KFF)",
+         "url": "https://www.kff.org/medicaid/issue-brief/forthcoming-policy-changes-to-medicaid-state-directed-payments/"}
+      ],
+      "law": {"limit_pct": 110, "step_points": 10, "first_period": "2028-01-01"},
+      "stops": [
+        {"key": "2028", "label": "2028: a tenth gone", "share": 0.1},
+        {"key": "2030", "label": "2030: three tenths gone", "share": 0.3},
+        {"key": "2032", "label": "2032: half gone", "share": 0.5},
+        {"key": "2034", "label": "2034: seven tenths gone, about the full cut", "share": 0.7}
+      ],
+      "default_stop": "2034",
+      "caveats": [
+        "This assumes every hospital loses the same share as the state as a whole. The state has not said how it will spread the cut.",
+        "The reports do not split these payments by kind. Most of the amount is the payment the law cuts.",
+        "The federal rule that carries out the law was still a proposal when this was written (November 2026).",
+        "Congress also set aside $50 billion over five years for rural health. South Carolina's share for 2026 was about $200 million."
+      ],
+      "context": [
+        {"text": "The Center for Healthcare Quality and Payment Reform counts 7 South Carolina rural hospitals at risk of closing, 2 of them soon. It does not name them (October 2026).",
+         "source_label": "Rural Hospitals at Risk of Closing",
+         "source_url": "https://ruralhospitals.chqpr.org/Methodology.html"},
+        {"text": "Public Citizen, an advocacy group, counts 1 of South Carolina's 53 hospitals at heightened risk from the law and does not name it (March 2026).",
+         "source_label": "The Big Ugly Threat to Safety Net Hospitals",
+         "source_url": "https://www.citizen.org/article/big-ugly-threat/"}
+      ]
+    },
+    {
+      "id": "named-at-risk-2025",
+      "kind": "named_list",
+      "title": "Rural hospitals named at risk in data sent to Congress",
+      "what": "In June 2025, while Congress debated the budget law, researchers at the University of North Carolina listed 338 rural hospitals that had lost money three years in a row or relied most on Medicaid. Five are in South Carolina.",
+      "origin": "The list was built by the university's Sheps Center and released by four Democratic senators, who wrote that these hospitals were at risk of financial distress and even closure, conversion, or service reductions. It was written about the House version of the bill.",
+      "sources": [
+        {"label": "The senators' letter with the list, June 12, 2025",
+         "url": "https://www.markey.senate.gov/imo/media/doc/letter_on_rural_hospitals.pdf"},
+        {"label": "SC Daily Gazette, July 9, 2025",
+         "url": "https://scdailygazette.com/2025/07/09/by-2043-sc-hospitals-could-receive-2-4b-less-to-treat-medicaid-patients/"}
+      ],
+      "hospitals": [
+        {"id": "hospital:420009", "note": "Its latest report shows it above break-even (year ending September 2024)."},
+        {"id": "hospital:420019", "note": null},
+        {"id": "hospital:420055", "note": null},
+        {"id": "hospital:HTL-0971", "note": "Listed as The Regional Medical Center. Since 2023 its money is reported inside MUSC Medical Center's."},
+        {"id": "hospital:421301", "note": null}
+      ],
+      "caveats": [
+        "Three of the five belong to MUSC Health, the state's hospital system."
+      ],
+      "context": []
+    },
+    {
+      "id": "losing-money-now",
+      "kind": "status_list",
+      "status": "lost_two_years",
+      "title": "Hospitals already losing money",
+      "what": "These emergency rooms belong to hospitals that spent more than they took in during each of their last two reported years, before any of the cuts above.",
+      "origin": "From each hospital's yearly report to Medicare. No bill is behind this list.",
+      "sources": [
+        {"label": "CMS hospital cost reports",
+         "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"}
+      ],
+      "caveats": [
+        "Several belong to large systems that can cover one hospital's losses."
+      ],
+      "context": []
+    }
+  ]
+}

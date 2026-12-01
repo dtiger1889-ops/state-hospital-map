@@ -1,0 +1,29 @@
+{
+  "_about": "Road model for the drive-time shading (feeds/roads.py). Speeds in miles an hour. Sources: raw/er-drive-speeds-2026-11-29/SOURCES.md. profile picks the speed rule; speeding_factor multiplies every speed (1.0 = no speeding).",
+  "keep_classes": ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link",
+                   "secondary", "secondary_link", "tertiary", "tertiary_link"],
+  "profile": "osrm_car",
+  "profiles": {
+    "osrm_car": {
+      "_about": "OSRM car profile (osrm_car_profile_car.lua): class speeds 90/45, 85/40, 65/30, 55/25, 40/20 km/h for motorway, trunk, primary, secondary, tertiary and their links; a tagged maxspeed times 0.8",
+      "default_mph": {
+        "motorway": 55.92, "motorway_link": 27.96, "trunk": 52.82, "trunk_link": 24.85, "primary": 40.39, "primary_link": 18.64,
+        "secondary": 34.18, "secondary_link": 15.53, "tertiary": 24.85, "tertiary_link": 12.43
+      },
+      "maxspeed_factor": 0.8
+    },
+    "posted_limit": {
+      "_about": "Posted limits as the trauma-access studies drive them; untagged roads at SC Code 56-5-1520 defaults (70 freeway, 60 multilane primary, 55 elsewhere)",
+      "default_mph": {
+        "motorway": 70, "motorway_link": 45, "trunk": 60, "trunk_link": 45, "primary": 55, "primary_link": 45,
+        "secondary": 55, "secondary_link": 35, "tertiary": 55, "tertiary_link": 35
+      },
+      "maxspeed_factor": 1.0
+    }
+  },
+  "_connector_about": "connector_mph: the straight line from a place to its road point stands in for the small roads the run drops (unclassified, residential), so it drives at the OSRM car profile's speed for those roads, 25 km/h (osrm_car_profile_car.lua lines 186-187), the profile behind the door routes. At the old 20 mph, 106 of the 110 measured tract centers more than 5 minutes off the door routes ran faster than the route, most where the nearest kept road is over 1 km away.",
+  "connector_mph": 15.53,
+  "connector_max_km": 8.0,
+  "speeding_factor": 1.0,
+  "turn_rule": "road class only: only arteries are kept, no per-turn time"
+}

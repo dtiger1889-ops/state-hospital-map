@@ -1,0 +1,7 @@
+{
+  "time_display": "minutes",
+  "closure_view": true,
+  "tap_lookup": "census",
+  "show_quote": true,
+  "whatif": true
+}

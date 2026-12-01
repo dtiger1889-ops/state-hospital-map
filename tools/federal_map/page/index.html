@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>South Carolina hospital emergency rooms: your nearest one, and the money behind it</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="map.css">
+  <!--SITE_HEAD-->
+</head>
+<body>
+  <!--SITE_NAV-->
+  <script>
+    // the site copy's header is a slim bar like openstreetmap.org's and zola.planning.nyc.gov's (Bootstrap's navbar toggler
+    // and collapse): on a phone the links fold behind a "Menu" button at the right of the bar; the button opens them in a
+    // list under the bar, which pushes the map down, and closes them again
+    (() => {
+      const head = document.querySelector('.mf-nav'), nav = head && head.querySelector('nav');
+      if (!nav) return;
+      nav.id = 'site-nav-links';
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.id = 'site-nav-toggler';
+      btn.setAttribute('aria-controls', 'site-nav-links'); btn.setAttribute('aria-expanded', 'false');
+      btn.textContent = 'Menu';
+      head.insertBefore(btn, nav);
+      document.documentElement.classList.add('has-navbar');
+      const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || getComputedStyle(btn).display === 'none';
+      let timer = 0;
+      const settle = (open) => { clearTimeout(timer); nav.classList.remove('collapsing'); nav.classList.toggle('show', open); nav.style.height = ''; };
+      btn.addEventListener('click', () => {
+        const open = !(nav.classList.contains('show') || (nav.classList.contains('collapsing') && btn.getAttribute('aria-expanded') === 'true'));
+        btn.setAttribute('aria-expanded', String(open));
+        if (still()) { settle(open); return; }
+        if (open) {
+          nav.classList.add('collapsing'); nav.style.height = '0px';
+          nav.offsetHeight;
+          nav.style.height = nav.scrollHeight + 'px';
+        } else {
+          nav.style.height = nav.getBoundingClientRect().height + 'px';
+          nav.classList.add('collapsing'); nav.classList.remove('show');
+          nav.offsetHeight;
+          nav.style.height = '0px';
+        }
+        clearTimeout(timer); timer = setTimeout(() => settle(open), 360);
+      });
+    })();
+  </script>
+  <div id="map"></div>
+  <div id="map-key" hidden data-open="false">
+    <button type="button" id="key-btn" aria-expanded="false" aria-controls="key-body"><span class="key-chip-ramp" aria-hidden="true"></span><span id="key-btn-text">Map key</span></button>
+    <div id="key-body" role="region" aria-label="Map key"></div>
+  </div>
+  <div id="panel">
+    <div id="banner" hidden role="status"></div>
+    <form id="search" autocomplete="off">
+      <label for="q">Find your nearest hospital emergency room</label>
+      <div class="row">
+        <input id="q" name="q" type="text" placeholder="Street address, town or ZIP" autocomplete="street-address" enterkeyhint="search">
+        <button type="submit">Search</button>
+        <button type="button" id="menu-btn" aria-expanded="false" aria-controls="menu-sheet">Layers</button>
+      </div>
+      <p class="hint">or tap the map where you live<span id="locate-wrap" hidden> &middot; <button type="button" id="locate">Use my location</button></span></p>
+      <p id="status" aria-live="polite"></p>
+      <div id="choices" hidden aria-live="polite"></div>
+    </form>
+    <section id="card" hidden aria-label="Result">
+      <div class="card-top">
+        <button type="button" id="card-size" aria-expanded="false" aria-label="Show more" hidden></button>
+        <button type="button" id="card-close" aria-label="Close">Close</button>
+      </div>
+      <div id="card-body"></div>
+    </section>
+    <div id="menu-sheet">
+    <details id="layers-box">
+      <summary>Map layers</summary>
+      <div id="toggles"></div>
+    </details>
+    <details id="links-box">
+      <summary>Related maps and sources</summary>
+      <div id="outbound"></div>
+    </details>
+    <details id="list-box">
+      <summary>List of hospitals with an emergency room</summary>
+      <div id="hospital-list" tabindex="-1"></div>
+    </details>
+    <details id="sources-box">
+      <summary>Sources and method</summary>
+      <div id="sources"></div>
+    </details>
+    </div>
+  </div>
+  <div id="map-actions">
+    <button type="button" id="whatif-btn" hidden>What if hospitals closed?</button>
+    <a id="chart-link" hidden>Hospital funding chart</a>
+  </div>
+  <div id="error" hidden>The map did not load. Try reloading the page.</div>
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="app.js"></script>
+  <script src="logic.js"></script>
+  <script src="lookup.js"></script>
+  <script src="hospital.js"></script>
+  <script src="whatif.js"></script>
+  <script>if (innerWidth >= 768) document.getElementById('layers-box').open = true;</script>
+</body>
+</html>

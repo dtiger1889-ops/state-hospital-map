@@ -1,0 +1,239 @@
+[
+  {
+    "id": "counties-area",
+    "title": "County",
+    "file": "data/counties.geojson",
+    "type": "fill",
+    "paint": { "fill-color": "#000000", "fill-opacity": 0.01 },
+    "visible": true,
+    "toggle": false,
+    "popup": { "county": "County", "county_fips": "FIPS" }
+  },
+  {
+    "id": "districts-area",
+    "title": "Congressional district",
+    "file": "data/districts.geojson",
+    "type": "fill",
+    "paint": { "fill-color": "#000000", "fill-opacity": 0.01 },
+    "visible": true,
+    "toggle": false,
+    "popup": { "cd": "District" }
+  },
+  {
+    "id": "drive-areas",
+    "title": "Drive to a hospital emergency room",
+    "key_title": "Drive to the nearest hospital emergency room",
+    "file": "data/drive_zones.geojson",
+    "type": "fill",
+    "paint": {
+      "fill-color": ["case", ["!=", ["get", "kind"], "nearest"], "rgba(0,0,0,0)", ["==", ["get", "m1"], null], "#cfcfcf",
+        ["step", ["get", "m1"], "#06743d", 3, "#148c4a", 6, "#2da155", 9, "#53b45e", 12, "#76c465", 15, "#96d268", 18, "#b3de72",
+          21, "#ccea83", 24, "#e2f398", 27, "#f6fbb2", 30, "#fff7b2", 33, "#fee898", 36, "#fed480", 39, "#fdba6c", 42, "#fb9e5a",
+          45, "#f67d4a", 48, "#ed5e3c", 51, "#de3f2e", 54, "#ca2427", 57, "#b20c26"]],
+      "fill-opacity": ["case", ["==", ["get", "kind"], "nearest"], 0.55, 0],
+      "fill-outline-color": "rgba(0,0,0,0)"
+    },
+    "visible": true,
+    "map_key": true,
+    "legend": [
+      { "ramp": ["#06743d", "#148c4a", "#2da155", "#53b45e", "#76c465", "#96d268", "#b3de72", "#ccea83", "#e2f398", "#f6fbb2",
+          "#fff7b2", "#fee898", "#fed480", "#fdba6c", "#fb9e5a", "#f67d4a", "#ed5e3c", "#de3f2e", "#ca2427", "#b20c26"],
+        "ticks": ["", "", "", "", "15", "", "", "", "", "30", "", "", "", "", "45", "", "", "", ""],
+        "note": "Drive time in minutes, by car, without traffic, along the roads, in 3-minute steps. Green is close. Redder is farther." },
+      { "color": "#cfcfcf", "area": true, "label": "No road to an emergency room within an hour in our data (lakes, marsh, islands with no bridge)" },
+      { "line": "#1f3a5f", "width": 2.5, "label": "Congressional district line (thin gray line: county)", "layers": ["districts", "counties"] }
+    ]
+  },
+  {
+    "id": "whatif-areas",
+    "title": "In a what-if: neighborhoods whose nearest emergency room changes, by their new drive",
+    "file": "data/tract_areas.geojson",
+    "type": "fill",
+    "paint": {
+      "fill-color": ["case", ["==", ["get", "m2"], null], "#3a3a3a",
+        ["step", ["get", "m2"], "#06743d", 3, "#148c4a", 6, "#2da155", 9, "#53b45e", 12, "#76c465", 15, "#96d268", 18, "#b3de72",
+          21, "#ccea83", 24, "#e2f398", 27, "#f6fbb2", 30, "#fff7b2", 33, "#fee898", 36, "#fed480", 39, "#fdba6c", 42, "#fb9e5a",
+          45, "#f67d4a", 48, "#ed5e3c", 51, "#de3f2e", 54, "#ca2427", 57, "#b20c26"]],
+      "fill-opacity": 0.9,
+      "fill-outline-color": "rgba(0,0,0,0)"
+    },
+    "visible": false,
+    "toggle": false
+  },
+  {
+    "id": "counties",
+    "title": "Counties",
+    "file": "data/counties.geojson",
+    "type": "line",
+    "paint": { "line-color": "#8a8a8a", "line-width": 0.8 },
+    "visible": true
+  },
+  {
+    "id": "districts",
+    "title": "Congressional districts",
+    "file": "data/districts.geojson",
+    "type": "line",
+    "paint": { "line-color": "#1f3a5f", "line-width": 2.5 },
+    "visible": true
+  },
+  {
+    "id": "closure-outline",
+    "title": "Edge of the area that relies on the chosen hospital",
+    "file": "data/tract_areas.geojson",
+    "type": "line",
+    "paint": { "line-color": "#1a1a1a", "line-width": 1.2 },
+    "visible": false,
+    "toggle": false
+  },
+  {
+    "id": "whatif-edge",
+    "title": "In a what-if: edge of each neighborhood whose nearest emergency room changes",
+    "file": "data/tract_areas.geojson",
+    "type": "line",
+    "paint": { "line-color": "#1a1a1a", "line-width": 1.2 },
+    "visible": false,
+    "toggle": false
+  },
+  {
+    "id": "whatif-routes",
+    "title": "Where people would drive instead",
+    "file": "data/whatif_empty.geojson",
+    "filter": ["==", ["geometry-type"], "LineString"],
+    "type": "line",
+    "paint": { "line-color": "#1a1a1a", "line-width": 2.5, "line-dasharray": [2, 1.5] },
+    "layout": { "line-cap": "round" },
+    "visible": false,
+    "toggle": false
+  },
+  {
+    "id": "border-er",
+    "title": "Hospital emergency rooms across the state line",
+    "file": "data/border_hospitals.geojson",
+    "filter": ["==", ["get", "drawn"], true],
+    "type": "circle",
+    "paint": {
+      "circle-color": "rgba(0,0,0,0)",
+      "circle-radius": 6,
+      "circle-stroke-color": "#6b6b6b",
+      "circle-stroke-width": 2
+    },
+    "visible": true,
+    "popup": { "name": "Hospital", "city": "City", "state": "State" }
+  },
+  {
+    "id": "hospitals-other",
+    "title": "Hospitals with no public emergency room",
+    "file": "data/hospitals.geojson",
+    "filter": ["==", ["get", "er"], false],
+    "type": "circle",
+    "paint": {
+      "circle-color": "#9a9a9a",
+      "circle-radius": 4,
+      "circle-stroke-color": "#ffffff",
+      "circle-stroke-width": 1
+    },
+    "visible": false,
+    "popup": { "name": "Hospital", "facility_type": "Kind" }
+  },
+  {
+    "id": "hospitals-er",
+    "title": "Hospitals with an emergency room",
+    "key_title": "Hospital emergency rooms",
+    "file": "data/hospitals.geojson",
+    "filter": ["==", ["get", "er"], true],
+    "card": "hospital",
+    "type": "circle",
+    "paint": {
+      "circle-color": ["match", ["get", "money"], "lost_two_years", "#111111", "one_year_only", "#9a9a9a", "no_report", "#9a9a9a", "#ffffff"],
+      "circle-radius": ["step", ["coalesce", ["get", "relies_pop"], 0], 4, 1, 5.5, 50000, 7.5, 100000, 10],
+      "circle-stroke-color": ["match", ["get", "money"], "lost_two_years", "#ffffff", "#1f3a5f"],
+      "circle-stroke-width": 2,
+      "circle-opacity": 1
+    },
+    "visible": true,
+    "map_key": true,
+    "legend": [
+      { "color": "#111111", "ring": "#ffffff", "radius": 5.5, "stroke": 2, "label": "Lost money two years in a row" },
+      { "color": "#ffffff", "ring": "#1f3a5f", "radius": 5.5, "stroke": 2, "label": "Did not lose money two years in a row" },
+      { "color": "#9a9a9a", "ring": "#1f3a5f", "radius": 5.5, "stroke": 2, "label": "Fewer than two yearly reports to compare" },
+      { "color": "#6b6b6b", "hollow": true, "radius": 6, "stroke": 2, "label": "Emergency room in a neighboring state", "layers": ["border-er"] },
+      { "size_note": "Bigger dot: more people have it as their nearest one" }
+    ]
+  },
+  {
+    "id": "whatif-closed",
+    "title": "In a what-if: the emergency rooms closed",
+    "file": "data/hospitals.geojson",
+    "filter": ["==", ["get", "id"], ""],
+    "type": "circle",
+    "paint": {
+      "circle-color": "#7b2cbf",
+      "circle-radius": ["step", ["coalesce", ["get", "relies_pop"], 0], 4, 1, 5.5, 50000, 7.5, 100000, 10],
+      "circle-stroke-color": "#ffffff",
+      "circle-stroke-width": 2
+    },
+    "visible": false,
+    "toggle": false
+  },
+  {
+    "id": "hospital-names",
+    "title": "Hospital names",
+    "file": "data/hospitals.geojson",
+    "card": "hospital",
+    "filter": ["==", ["get", "er"], true],
+    "type": "symbol",
+    "minzoom": 6,
+    "layout": {
+      "text-field": ["get", "name"],
+      "text-font": ["Noto Sans Regular"],
+      "text-size": ["step", ["zoom"], ["match", ["get", "money"], "lost_two_years", 11.5, 0], 8.5, 11.5],
+      "text-max-width": 9,
+      "text-variable-anchor": ["top", "bottom", "left", "right"],
+      "text-radial-offset": 0.9,
+      "symbol-sort-key": ["match", ["get", "money"], "lost_two_years", 0, 1]
+    },
+    "paint": { "text-color": "#1a1a1a", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
+    "visible": true,
+    "toggle": false
+  },
+  {
+    "id": "whatif-route-minutes",
+    "title": "Where people would go instead, with how much farther the drive is",
+    "file": "data/whatif_empty.geojson",
+    "filter": ["==", ["geometry-type"], "Point"],
+    "type": "symbol",
+    "layout": {
+      "text-field": ["case", [">", ["round", ["get", "added_min"]], 1],
+        ["concat", ["get", "label"], "\n", "about ", ["to-string", ["round", ["get", "added_min"]]], " minutes farther"],
+        [">", ["round", ["get", "added_min"]], 0],
+        ["concat", ["get", "label"], "\n", "about 1 minute farther"],
+        ["get", "label"]],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": 12.5,
+      "text-max-width": 14,
+      "text-variable-anchor": ["top", "bottom"],
+      "text-radial-offset": 1.1
+    },
+    "paint": { "text-color": "#1a1a1a", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+    "visible": false,
+    "toggle": false
+  },
+  {
+    "id": "whatif-destinations",
+    "title": "Where people would go instead",
+    "file": "data/whatif_empty.geojson",
+    "filter": ["==", ["geometry-type"], "Point"],
+    "type": "symbol",
+    "layout": {
+      "text-field": ["get", "label"],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": 12.5,
+      "text-max-width": 9,
+      "text-variable-anchor": ["top", "bottom"],
+      "text-radial-offset": 1.1
+    },
+    "paint": { "text-color": "#1a1a1a", "text-halo-color": "#ffffff", "text-halo-width": 2 },
+    "visible": false,
+    "toggle": false
+  }
+]

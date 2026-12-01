@@ -1,0 +1,27 @@
+{
+  "about": "What people type into the hospital map's search box, with the answer each must get. outcome: card (a lookup card opens; county is the county it names), choices (a 'Did you mean' list; pick is a choice to tap, then a card in county), message (no card; the status line starts with message). Public places and roads only. Checked against the live Census Geocoder by probe_map.py --casual.",
+  "cases": [
+    {"q": "100 jw yonce rd", "outcome": "card", "county": "Edgefield", "why": "rural road named by initials: no town, no state, no ZIP, lower case"},
+    {"q": "100 JW Yonce Road Edgefield", "outcome": "card", "county": "Edgefield", "why": "the county seat typed as the town; the Census calls this stretch Johnston"},
+    {"q": "100 J.W. Yonce Rd., Johnston", "outcome": "card", "county": "Edgefield", "why": "periods in the initials and the suffix"},
+    {"q": "  100 JW YONCE RD  ", "outcome": "card", "county": "Edgefield", "why": "all capitals, stray spaces"},
+    {"q": "1100 gervais st", "outcome": "card", "county": "Richland", "why": "lower case Columbia address, no town"},
+    {"q": "1100 gervais street columbia", "outcome": "card", "county": "Richland", "why": "long suffix, town without a comma"},
+    {"q": "1100 gervias st, columbia", "outcome": "card", "county": "Richland", "why": "typo in the street name"},
+    {"q": "1100 Gervais St, SC", "outcome": "card", "county": "Richland", "why": "SC and no ZIP"},
+    {"q": "1100 Gervais St Apt 4, Columbia, SC", "outcome": "card", "county": "Richland", "why": "apartment number"},
+    {"q": "29646", "outcome": "card", "county": "Greenwood", "why": "ZIP code alone"},
+    {"q": "Abbeville", "outcome": "card", "county": "Abbeville", "why": "town name alone"},
+    {"q": "greenwood county", "outcome": "card", "county": "Greenwood", "why": "county name alone"},
+    {"q": "abbevile", "outcome": "choices", "pick": "Abbeville", "county": "Abbeville", "why": "misspelled town"},
+    {"q": "1530 hwy 72 greenwood", "outcome": "card", "county": "Greenwood", "why": "highway address; the town picks one of three Highway 72s"},
+    {"q": "1530 Hwy 72, SC", "outcome": "choices", "pick": "Greenwood", "county": "Greenwood", "why": "highway address found in three counties"},
+    {"q": "100 main st", "outcome": "choices", "pick": "Barnwell", "county": "Barnwell", "why": "a street name found in 34 towns: five listed, then 'Add your town to narrow the list.'"},
+    {"q": "RR 1 Box 100", "outcome": "message", "message": "A rural route or post office box", "why": "rural route style"},
+    {"q": "600 E 4th St, Charlotte, NC", "outcome": "message", "message": "This map covers South Carolina. That address is in another state.", "why": "negative: another state"},
+    {"q": "600 e 4th st charlotte", "outcome": "message", "message": "This map covers South Carolina. That address is in another state.", "why": "negative: another state's town, no state typed"},
+    {"q": "28202", "outcome": "message", "message": "This map covers South Carolina. That address is in another state.", "why": "negative: a Charlotte ZIP code"},
+    {"q": "asdfgh", "outcome": "message", "message": "We could not find that address.", "why": "negative: gibberish"},
+    {"q": "zzzz not an address", "outcome": "message", "message": "We could not find that address.", "why": "negative: the probe's old bad address"}
+  ]
+}

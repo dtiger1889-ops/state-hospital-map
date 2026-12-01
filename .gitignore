@@ -1,0 +1,7 @@
+raw/*
+!raw/README.md
+bulk/
+__pycache__/
+.pytest_cache/
+tools/federal_map/build/
+tools/sc_data/local_paths.json

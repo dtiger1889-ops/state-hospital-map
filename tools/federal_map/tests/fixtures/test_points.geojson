@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"name":"Columbia test point"},"geometry":{"type":"Point","coordinates":[-81.0348,34.0007]}},
+{"type":"Feature","properties":{"name":"Charleston test point"},"geometry":{"type":"Point","coordinates":[-79.9311,32.7765]}},
+{"type":"Feature","properties":{"name":"Greenville test point"},"geometry":{"type":"Point","coordinates":[-82.3940,34.8526]}}
+]}

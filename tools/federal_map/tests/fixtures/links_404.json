@@ -1,0 +1,7 @@
+{
+  "sankey": "https://mackforge.dev/sc/funding",
+  "sankey_deep_link": false,
+  "outbound": [
+    { "label": "A page that does not exist", "url": "https://mackforge.dev/sc/this-page-does-not-exist-404", "why": "negative fixture for check_layers.py --links" }
+  ]
+}
